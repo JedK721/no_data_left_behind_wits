@@ -50,7 +50,12 @@ uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requi
 Checks: `tools/smoke_test.py` (every page runs), `tools/layout_check.py` (nothing overlaps or is cut off, at five screen sizes), `tools/check_whatif.py` (the What-if page reproduces the notebook's own numbers; run it after every new export), `tools/screenshots.py` (full-page screenshots into `build/screens/`).
 Restart the dashboard after changing its code: it does not reload on its own.
 
-Version history is local only (`git log`): the repository has no remote and is never pushed.
+## Deploy (Streamlit Community Cloud)
+The code lives in a private GitHub repository. On share.streamlit.io: repository `JedK721/no_data_left_behind_wits`, branch `main`,
+main file `app/streamlit_app.py`, Python 3.12 (Advanced settings). Put the Power BI link under Advanced settings → Secrets as
+`POWERBI_EMBED_URL = "…"`; never commit `.streamlit/secrets.toml`. The raw CSVs (`data/raw/`) and the notebooks stay out of the
+repository; `artifacts/` is committed because the app reads it, and it contains row-level tables derived from Sasria's data, so
+check the datathon's data rules before making the repository or the app public.
 
 ## Colours
 Interface: Sasria logo black `#000000`, gold `#FDB820`, red `#EF4036` (red = protests and alerts only), notebook green `#0B3D2E` and sage `#4F9A7A`.

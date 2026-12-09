@@ -1,4 +1,4 @@
-# local only: this repository has no remote and is never pushed
+# Kept out of GitHub: secrets, Sasria's raw data, the notebooks, local builds and environments
 .venv/
 build/
 data/raw/
