@@ -1,4 +1,4 @@
-"""What if? Push sliders and watch the notebook's own fitted models respond (MODEL 2B, MODEL 4, MODEL 5)."""
+"""What if? Push sliders and watch the notebook's own fitted models respond (Model 3b, Model 1a, Model 1b)."""
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
@@ -7,19 +7,19 @@ from lib import artifacts as art
 from lib import models
 from lib.theme import (NB_GREEN, REFERENCE_GREY, SERIES_GOLD, SERIES_GREEN, SERIES_RED, footer, kpi, page_header)
 
-page_header("What if?", "Change what stakeholders do, and see what the fitted models say would happen")
+page_header("What if?", "Change what universities, students and Sasria do, and see the effect on damage and money")
 art.contract_warning()
 info = art.manifest()
-st.info("These are the notebook's fitted models re-run on your settings. They describe **associations in synthetic data**: "
+st.info("These are the notebook's fitted models re-run on your settings. They describe **associations in the data**: "
         "read them as the size of the prize, not a guarantee. Sliders stay inside the range the models were trained on.", icon="ℹ️")
 
 tab_escalation, tab_actions, tab_losses = st.tabs(["① Will a protest turn destructive?", "② Act before the protest",
                                                    "③ What it costs Sasria"])
 
-# ---------------- MODEL 2B ----------------
+# ---------------- Model 3b ----------------
 with tab_escalation:
     if not art.has("escalation_driver_model.joblib", "escalation_whatif_base"):
-        art.pending("Escalation what-if", "MODEL 2B driver model")
+        art.pending("Escalation what-if", "Model 3b driver model")
     else:
         unis = ["All universities"] + sorted(art.table("escalation_whatif_base")["university_id"].unique())
         controls, result = st.columns([1, 1.5], gap="large")
@@ -41,7 +41,7 @@ with tab_escalation:
                  "season": {"As recorded": None, "All in registration season (Jan–Apr)": "all", "None in registration season": "none"}[season],
                  "size_factor": size,
                  "engaged_share": None if engaged == int(round(recorded * 100)) else engaged / 100}
-        with st.spinner("Re-scoring protests with the MODEL 2B logistic model…"):
+        with st.spinner("Re-scoring protests with the Model 3b logistic model…"):
             baseline, edited, n = models.escalation_risk(edits, uni_id)
         with result:
             k = st.columns(3)
@@ -64,16 +64,16 @@ with tab_escalation:
                                            error_x=dict(type="data", symmetric=False, array=drivers["95% high"] - value,
                                                         arrayminus=value - drivers["95% low"], color="#B9B6AC")))
                 fig.add_vline(x=0, line_color="#000000", line_width=1)
-                fig.update_layout(height=330, title="Reference: each change on its own (MODEL 2B, 95% bootstrap interval)",
+                fig.update_layout(height=330, title="Reference: each change on its own (Model 3b, 95% bootstrap interval)",
                                   xaxis_title="change in chance of a destructive protest (percentage points)", margin=dict(l=10))
                 st.plotly_chart(fig, config={"displayModeBar": False})
                 st.caption("Red raises risk, green lowers it, grey = no clear effect. Escalation is only modestly predictable "
                            f"(AUC {art.headline('escalation_auc', float('nan')):.2f}), so use this to prioritise, not to label campuses.")
 
-# ---------------- MODEL 4 ----------------
+# ---------------- Model 1a ----------------
 with tab_actions:
     if not art.has("bn_damage_values.npy", "bn_meta.json", "bn_population"):
-        art.pending("Stakeholder actions", "MODEL 4 Bayesian network tables")
+        art.pending("Stakeholder actions", "Model 1a Bayesian network tables")
     else:
         meta = art.json_file("bn_meta")
         actions = meta["node_states"]["Action before protest"]
@@ -113,28 +113,28 @@ with tab_actions:
             st.plotly_chart(fig, config={"displayModeBar": False})
             if short_delays and no_repeats and policy == "Mediation":
                 st.warning(f"Upper bound: only {meta['combined_support']} training protests had mediation, short delays and no repeats together.")
-            st.caption("MODEL 4 Bayesian network (fitted 2011–2023). Choosing an action uses do(): it cuts the arrows into the action, "
+            st.caption("Model 1a Bayesian network (fitted 2011–2023). Choosing an action uses do(): it cuts the arrows into the action, "
                        "so you see the action's effect, not which grievances tend to receive it. SRC involvement shows only a small association.")
 
-# ---------------- MODEL 5 ----------------
+# ---------------- Model 1b ----------------
 with tab_losses:
     if not art.has("actuarial_params.json", "actuarial_body_losses.npy"):
-        art.pending("Loss model", "MODEL 5 parameters")
+        art.pending("Loss model", "Model 1b parameters")
     else:
         params = art.json_file("actuarial_params")
         controls, result = st.columns([1, 1.5], gap="large")
         with controls:
             link = st.toggle("Use the scenario from tab ②", value=False,
-                             help="Scales claim frequency by tab ②'s drop in destructive protests, as MODEL 5 does for mediation")
+                             help="Scales claim frequency by tab ②'s drop in destructive protests, as Model 1b does for mediation")
             if link:
                 ratio = float(st.session_state.get("bn_ratio", 1.0))
                 st.metric("Claim frequency from tab ②", f"×{ratio:.2f}")
             else:
                 ratio = 1 - st.slider("Cut in destructive protests (claims)", 0, 60, 0, format="%d%%") / 100
-            z = st.slider("Weight given to real (non-synthetic) large episodes, Z", 0, 50, int(round(params["credibility_z"] * 100)),
+            z = st.slider("Weight given to real reported large episodes, Z", 0, 50, int(round(params["credibility_z"] * 100)),
                           format="%d%%", help=f"Bühlmann credibility estimate: {params['credibility_z']:.0%}. Higher Z = fatter tail.")
             years = st.select_slider("Simulated years", [5_000, 10_000, 20_000], value=10_000)
-        with st.spinner("Simulating years of claims (MODEL 5 Monte Carlo)…"):
+        with st.spinner("Simulating years of claims (Model 1b Monte Carlo)…"):
             base_totals = models.simulate_losses(1.0, params["credibility_z"], years)
             totals = models.simulate_losses(ratio, z / 100, years)
         base_risk, risk = models.risk_measures(base_totals), models.risk_measures(totals)
@@ -144,7 +144,7 @@ with tab_losses:
                 diff = risk[key] - base_risk[key]
                 kpi(column, key, f"R{risk[key]:,.0f}m", f"{'+' if diff >= 0 else '−'}R{abs(diff):,.0f}m vs main estimate")
             fig = go.Figure()
-            fig.add_trace(go.Histogram(x=base_totals / 1e6, name="Main estimate (MODEL 5)", marker_color=REFERENCE_GREY, opacity=0.55, nbinsx=90))
+            fig.add_trace(go.Histogram(x=base_totals / 1e6, name="Main estimate (Model 1b)", marker_color=REFERENCE_GREY, opacity=0.55, nbinsx=90))
             fig.add_trace(go.Histogram(x=totals / 1e6, name="Your scenario", marker_color=NB_GREEN, opacity=0.65, nbinsx=90))
             fig.add_vline(x=risk["1-in-200 year (VaR 99.5%)"], line_color=SERIES_GOLD, line_dash="dash",
                           annotation_text="1-in-200 year", annotation_position="top")
@@ -152,7 +152,7 @@ with tab_losses:
                               yaxis_title="simulated years", title="Distribution of yearly insured loss")
             st.plotly_chart(fig, config={"displayModeBar": False})
             st.caption(f"Negative binomial claim counts (next-year level {params['recent_level']:.0f} claims) × claim sizes from the data "
-                       f"with an extreme-value tail above R{params['tail_threshold'] / 1e6:.1f}m. Synthetic claims under-represent catastrophic "
+                       f"with an extreme-value tail above R{params['tail_threshold'] / 1e6:.1f}m. The claims data under-represents catastrophic "
                        f"losses; Z blends in the {params['n_real_large']} real large episodes.")
 
 footer(info["disclaimer"])

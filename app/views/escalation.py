@@ -1,5 +1,5 @@
 """Module 1 (submission): Damage and escalation analysis. Which pre-protest conditions separate peaceful protests from
-damaging ones. Sources: MODEL 2A/2B (fitted on 2011-2023, checked on unseen protests), notebook Figures 11 and 12."""
+damaging ones. Sources: Models 3a/3b (fitted on 2011-2023, checked on unseen protests), notebook Figures 8 and 9."""
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -18,10 +18,10 @@ if "destructive_base_rate" in h:
                           help="Share of protests in the data that caused property damage."))
 if "engagement_effect_pp" in h:
     cards.append(kpi_card("Engaging students first", f"{h['engagement_effect_pp']:+.1f} points", "change in the chance of damage",
-                          help="MODEL 2B: management engaging students before the protest, compared with not, on protests the model never saw."))
+                          help="Model 3b: management engaging students before the protest, compared with not, on protests the model never saw."))
 if "escalation_auc" in h:
     cards.append(kpi_card("Can we tell in advance?", f"{round(100 * h['escalation_auc'])} in 100", "right, where guessing gets 50",
-                          help=f"MODEL 2A: shown one protest that turned destructive and one that didn't, the model ranks the right one "
+                          help=f"Model 3a: shown one protest that turned destructive and one that didn't, the model ranks the right one "
                                f"riskier {round(100 * h['escalation_auc'])} times in 100 (AUC {h['escalation_auc']:.3f}). Useful for priorities, "
                                "not for labelling one protest."))
 if cards:
@@ -44,10 +44,10 @@ with left, st.container(border=True, key="panel_drivers"):
         fig.add_vline(x=0, line_color=INK, line_width=1)
         fig.update_layout(height=380, margin=dict(l=10, r=40, t=10, b=10), xaxis_title="change in the chance of damage (percentage points)")
         st.plotly_chart(fig, config={"displayModeBar": False})
-        st.caption("Green lowers the risk, red raises it, grey: no clear effect (the 95% range crosses zero). From MODEL 2B, "
+        st.caption("Green lowers the risk, red raises it, grey: no clear effect (the 95% range crosses zero). From Model 3b, "
                    "an association in the data rather than proof of cause.")
     else:
-        art.pending("Escalation drivers", "MODEL 2B")
+        art.pending("Escalation drivers", "Model 3b")
 
 with right, st.container(border=True, key="panel_dialogue"):
     panel_heading(":material/forum:", "Talking early works",
@@ -65,13 +65,13 @@ with right, st.container(border=True, key="panel_dialogue"):
         st.plotly_chart(fig, config={"displayModeBar": False})
         before = table[(table["action"].str.startswith("Engagement"))].set_index("held")["damage_rate"]
         st.caption(f"Engaging before a protest: {before['No']:.0%} caused damage without it, {before['Yes']:.0%} with it. "
-                   "Mediation happens during the protest, so read it as de-escalation, not prevention (notebook Figure 12).")
+                   "Mediation happens during the protest, so read it as de-escalation, not prevention (notebook Figure 9).")
     else:
-        art.pending("Dialogue and damage", "Figure 12 table (EXPORT cell, impact_tables)")
+        art.pending("Dialogue and damage", "Figure 9 table (EXPORT cell, impact_tables)")
 
 with st.container(border=True, key="panel_triggers"):
     panel_heading(":material/category:", "What the protest is about matters little",
-                  "Share of protests that turned destructive, by the main grievance (notebook Figure 11).")
+                  "Share of protests that turned destructive, by the main grievance (notebook Figure 8).")
     if art.has("fig11_grievance_triggers"):
         triggers = art.table("fig11_grievance_triggers").sort_values("destr_pct")
         fig = go.Figure(go.Bar(x=triggers["destr_pct"] / 100, y=triggers["primary_grievance"], orientation="h", marker_color=SERIES_RED,

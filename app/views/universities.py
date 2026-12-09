@@ -18,7 +18,7 @@ if not art.has("universities"):
 unis = art.table("universities").set_index("university_id")
 options = sorted(unis.index)
 requested = st.query_params.get("uni", "WITS")
-page_header("University profile", "One university at a time · share a link to any view with ?uni=CODE")
+page_header("University profile", "Risk, price and what to do, one university at a time")
 chosen = st.selectbox("University", options, index=options.index(requested) if requested in options else 0,
                       format_func=lambda u: f"{u} · {unis.loc[u, 'name']}", label_visibility="collapsed")
 st.query_params["uni"] = chosen
@@ -43,12 +43,12 @@ def share(value):
 
 
 k = st.columns(5)
-kpi(k[0], "Protests a year", ("pending" if pd.isna(lookup('university_losses', 'protests per year')) else f"{lookup('university_losses', 'protests per year'):.0f}"), "MODEL 3 (2011–2026, synthetic)")
-kpi(k[1], "Chance of turning destructive", share(lookup('university_losses', 'P(destructive)')), "MODEL 3 posterior median")
-kpi(k[2], "Expected insured loss", money(lookup('risk_price', 'expected loss (R m)')), "next year, 2025 rand (MODEL 5C)")
+kpi(k[0], "Protests a year", ("pending" if pd.isna(lookup('university_losses', 'protests per year')) else f"{lookup('university_losses', 'protests per year'):.0f}"), "Model 4 (2011–2026, synthetic)")
+kpi(k[1], "Chance of turning destructive", share(lookup('university_losses', 'P(destructive)')), "Model 4 posterior median")
+kpi(k[2], "Expected insured loss", money(lookup('risk_price', 'expected loss (R m)')), "next year, 2025 rand (Model 1d)")
 kpi(k[3], "Risk price", money(lookup('risk_price', 'risk price (R m)')), f"R{lookup('risk_price', 'price per R1,000 insured (R)'):.2f} per R1,000 insured")
 saving = lookup("risk_price_engagement", "saving (R m)")
-kpi(k[4], "If every grievance is engaged", money(saving, "−"), f"price cut {share(lookup('risk_price_engagement', 'price cut'))} (MODEL 5D, association)")
+kpi(k[4], "If every grievance is engaged", money(saving, "−"), f"price cut {share(lookup('risk_price_engagement', 'price cut'))} (Model 1d, association)")
 
 left, right = st.columns([2.2, 1])
 with left:
@@ -59,7 +59,7 @@ with left:
         fig.add_trace(go.Bar(x=series.index, y=series["observed"], name="Protests (week)", marker_color="rgba(229,57,46,0.35)"))
         fig.add_trace(go.Scatter(x=series.index, y=series["expected_seasonal"], name="Seasonal normal", line=dict(color=REFERENCE_GREY, dash="dash")))
         fig.add_trace(go.Scatter(x=series.index, y=series["expected_hawkes"], name="Hawkes forecast", line=dict(color=SERIES_GREEN, width=2)))
-        fig.update_layout(height=330, title="Unseen period: weekly protests vs one-day-ahead forecasts (MODEL 1D)", hovermode="x unified", bargap=0.1)
+        fig.update_layout(height=330, title="Unseen period: weekly protests vs one-day-ahead forecasts (Model 2b)", hovermode="x unified", bargap=0.1)
         st.plotly_chart(fig, config={"displayModeBar": False})
     if art.has("protests_test"):
         test = art.table("protests_test")
@@ -70,7 +70,7 @@ with left:
             fig = go.Figure(go.Bar(x=rates.index.astype(str), y=rates * 100, marker_color=[SERIES_GREEN, SERIES_GREEN, REFERENCE_GREY, SERIES_GOLD, SERIES_RED][:len(rates)],
                                    text=[f"{v:.0%}" for v in rates], textposition="outside"))
             fig.update_layout(height=280, title=f"Did the escalation model rank this university's protests well? ({len(test)} unseen protests)",
-                              yaxis_title="% that turned destructive", xaxis_title="MODEL 2A predicted-risk band")
+                              yaxis_title="% that turned destructive", xaxis_title="Model 3a predicted-risk band")
             st.plotly_chart(fig, config={"displayModeBar": False})
 with right:
     mini_views, mini_state = locked_view(row["lat_approx"], row["lon_approx"], 5.2)        # fixed, no panning away
@@ -84,19 +84,19 @@ with right:
         if chosen in sens.index:
             rank = int(sens["extra protests per 100 elsewhere"].rank(ascending=False)[chosen])
             st.markdown(f"**Swing with national waves:** {sens.loc[chosen, 'extra protests per 100 elsewhere']:.2f} extra protests per 100 "
-                        f"elsewhere (rank {rank} of {len(sens)}). MODEL 1C")
+                        f"elsewhere (rank {rank} of {len(sens)}). Model 2a")
     if art.has("grievance_signals"):
         sig = art.table("grievance_signals")
         sig = sig[(sig["university_id"] == chosen) & sig["flagged"]]
         if len(sig):
-            st.markdown(f"**Grievance feed (MODEL 8):** {len(sig):,} flagged messages in the unseen period; "
+            st.markdown(f"**Grievance feed (Model 2e):** {len(sig):,} flagged messages in the unseen period; "
                         f"{sig['protest_within_window'].mean():.0%} were followed by a protest within "
                         f"{art.headline('signal_window_days', 30)} days.")
     if art.has("university_losses"):
         losses = art.table("university_losses").set_index("university_id")
         if chosen in losses.index:
             r = losses.loc[chosen]
-            st.markdown(f"**Why it loses what it loses (MODEL 3):** expected R{r['expected loss per year (R m)']:,.0f}m a year "
+            st.markdown(f"**Why it loses what it loses (Model 4):** expected R{r['expected loss per year (R m)']:,.0f}m a year "
                         f"(95% R{r['loss 95% low']:,.0f}–{r['loss 95% high']:,.0f}m) vs observed R{r['observed loss per year (R m)']:,.0f}m. "
                         f"Across universities, differences in loss come mostly from *how often* they protest.")
 

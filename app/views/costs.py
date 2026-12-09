@@ -1,6 +1,6 @@
 """Module 5 (submission): Awareness, "What a protest costs you". Converts one destructive protest into rand, teaching days
-and students affected, and shows the student awareness gap. Sources: MODEL 4 (cost per destructive protest, 2025 rand),
-the notebook's per-university impact table, notebook Figures 14 and 15. Unit costs for bursaries or beds are not in the
+and students affected, and shows the student awareness gap. Sources: Model 1a (cost per destructive protest, 2025 rand),
+the notebook's per-university impact table, notebook Figures 11 and 12. Unit costs for bursaries or beds are not in the
 notebook, so they are entered by the user with their source."""
 import plotly.graph_objects as go
 import streamlit as st
@@ -37,7 +37,7 @@ with st.container(border=True, key="panel_calculator"):
     cards = []
     if loss:
         cards.append(kpi_card("Insured loss", f"R{loss * count / 1e6:,.1f}m", "2025 rand, national average per protest",
-                              help="MODEL 4: average insured loss of a protest that turns destructive, in 2025 rand."))
+                              help="Model 1a: average insured loss of a protest that turns destructive, in 2025 rand."))
     if impact is not None:
         cards.append(kpi_card("Teaching days lost", f"{impact['teaching_days_lost'] * count:,.1f}", f"at {uni}, on average",
                               help="Average teaching days lost per destructive protest at this university (notebook impact table)."))
@@ -51,15 +51,15 @@ with st.container(border=True, key="panel_calculator"):
     if cards:
         kpi_row(cards)
     else:
-        art.pending("Cost calculator", "university_impact and MODEL 4 cost (EXPORT cell)")
+        art.pending("Cost calculator", "university_impact and Model 1a cost (EXPORT cell)")
     if impact is not None:
         st.caption(f"Student-days of teaching lost: about {impact['students_affected'] * impact['teaching_days_lost'] * count:,.0f} "
                    f"(students affected × teaching days lost). The insured loss is only part of the bill: universities carry the "
-                   "uninsured share themselves (see Data story, Figure 8).")
+                   "uninsured share themselves (see Data story, Figure 6).")
 
 left, right = st.columns(2, gap="medium")
 with left, st.container(border=True, key="panel_awareness"):
-    panel_heading(":material/psychology_alt:", "The awareness gap", "Share of surveyed students who know each of these (notebook Figure 15).")
+    panel_heading(":material/psychology_alt:", "The awareness gap", "Share of surveyed students who know each of these (notebook Figure 12).")
     if art.has("fig15_awareness"):
         aware = art.table("fig15_awareness").sort_values("percent")
         fig = go.Figure(go.Bar(x=aware["percent"], y=aware["measure"], orientation="h", marker_color=SERIES_GOLD,
@@ -68,11 +68,11 @@ with left, st.container(border=True, key="panel_awareness"):
         fig.update_layout(height=320, margin=dict(l=10, r=40, t=10, b=10), xaxis=dict(range=[0, 100], title="% of students"))
         st.plotly_chart(fig, config={"displayModeBar": False})
     else:
-        art.pending("Awareness gap", "Figure 15 table (EXPORT cell, impact_tables)")
+        art.pending("Awareness gap", "Figure 12 table (EXPORT cell, impact_tables)")
 
 with right, st.container(border=True, key="panel_campaign"):
     panel_heading(":material/campaign:", "Campaigns close the gap",
-                  "Students who attended an awareness campaign, compared with those who did not (notebook Figure 15).")
+                  "Students who attended an awareness campaign, compared with those who did not (notebook Figure 12).")
     if art.has("fig15_campaign"):
         camp = art.table("fig15_campaign")
         key = camp.columns[0]
@@ -90,5 +90,5 @@ with right, st.container(border=True, key="panel_campaign"):
         st.plotly_chart(fig, config={"displayModeBar": False})
         st.caption("Peer-led awareness works: the submission's awareness plan builds on this, informing rather than lecturing.")
     else:
-        art.pending("Campaign effect", "Figure 15 table (EXPORT cell, impact_tables)")
+        art.pending("Campaign effect", "Figure 12 table (EXPORT cell, impact_tables)")
 footer(info["disclaimer"])

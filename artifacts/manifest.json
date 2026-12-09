@@ -1,13 +1,14 @@
 {
  "contract_version": 1,
- "exported_at": "2026-12-09T18:38:30",
+ "exported_at": "2026-12-09T19:38:46",
  "disclaimer": "SYNTHETIC EDUCATIONAL SIMULATION. University and location names are real reference labels; all linked operational measures, grievances, events, damage, claims and survey responses are invented and do not describe these institutions. No affiliation or endorsement is implied.",
  "blocks": {
   "reference": "ok",
+  "episodes": "ok",
   "protests": "ok",
   "model1_hawkes": "ok",
   "model1g_week_ahead": "ok",
-  "model1_contagion": "ok",
+  "model1_contagion": "pending: NameError: name 'structure_table' is not defined",
   "model2_escalation": "ok",
   "model3_universities": "ok",
   "model4_bayes_net": "ok",
@@ -20,6 +21,8 @@
   "figures": "ok"
  },
  "headline": {
+  "fmf_start": "2015-10-01",
+  "fmf_end": "2016-11-30",
   "split_date": "2023-11-05",
   "test_start": "2023-11-05",
   "test_end": "2026-03-30",
@@ -31,10 +34,6 @@
   "week_auc": 0.8049440903629905,
   "week_seasonal_auc": 0.7948179295338847,
   "week_calibration_gap": 0.05499810269586991,
-  "contagion_found": false,
-  "after_before_destructive_same": 1.0199949165466407,
-  "forward_gain": 501.5662695566789,
-  "backward_gain": 509.54092706400115,
   "escalation_auc": 0.6153042708209957,
   "lightgbm_auc": 0.6096934428187549,
   "engagement_effect_pp": -8.179927288955835,

@@ -12,21 +12,23 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 st.set_page_config(page_title="Protest Risk Watch · DIRISA 2026", page_icon="🌅", layout="wide", initial_sidebar_state="collapsed")
 
 views = pathlib.Path(__file__).resolve().parent / "views"
-# Built around the problem in the team's submission: spot high-risk protests before damage, and act on it.
-# Direct links first (the early-warning system, then the models and the data, which the team rates as very important),
-# then two menus.
-# What if? is deliberately the last page.
+# Four headline tabs (the notebook's key results for Sasria), Data & Power BI on its own, then two menus:
+# Findings (everything else the notebook shows) and Act (what to do about it, What if? last).
 page = lambda file, title, icon, path=None, **kw: st.Page(views / file, title=title, icon=icon, url_path=path, **kw)
 pages = {
-    "": [page("watch.py", "Early warning", ":material/notifications_active:", default=True),
-         page("models.py", "Models", ":material/insights:", "models"),
-         page("story.py", "Data story", ":material/auto_stories:", "data-story"),
+    "": [page("fmf.py", "#FeesMustFall wave", ":material/timeline:", default=True),
+         page("savings.py", "Savings by action", ":material/savings:", "savings"),
+         page("capital.py", "Capital at risk", ":material/account_balance:", "capital"),
+         page("pricing.py", "Pricing for Sasria", ":material/sell:", "pricing"),
          page("data.py", "Data & Power BI", ":material/database:", "data")],
     "Findings": [page("spread.py", "Does protest spread?", ":material/hub:", "spread"),
                  page("escalation.py", "Why protests turn destructive", ":material/local_fire_department:", "escalation"),
                  page("damage.py", "Damage and recovery", ":material/construction:", "damage"),
-                 page("universities.py", "Universities", ":material/school:", "university")],
-    "Act": [page("playbook.py", "Stakeholder playbook", ":material/handshake:", "playbook"),
+                 page("universities.py", "Universities", ":material/school:", "university"),
+                 page("models.py", "Models", ":material/insights:", "models"),
+                 page("story.py", "Data story", ":material/auto_stories:", "data-story")],
+    "Act": [page("watch.py", "Early-warning watchlist", ":material/notifications_active:", "early-warning"),
+            page("playbook.py", "Stakeholder playbook", ":material/handshake:", "playbook"),
             page("costs.py", "What a protest costs", ":material/payments:", "costs"),
             page("whatif.py", "What if?", ":material/tune:", "what-if")],
 }

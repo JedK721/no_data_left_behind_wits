@@ -1,91 +1,137 @@
-"""Models: scoreboard (each model vs its simple baseline), plain-language summary, and every notebook figure."""
+"""What the models tell Sasria: one business question per model, the answer (with the notebook's number), what to do, and
+how sure we are, in plain words. Charts and technical scores sit in fold-outs for anyone who wants them."""
+import re
+
 import pandas as pd
 import streamlit as st
 
 from lib import artifacts as art
 from lib import figures
-from lib.theme import footer, page_header, panel_heading
+from lib.theme import footer, page_header, page_link, panel_heading
 
-page_header("The models behind every number", "What each model asked, how well it did on unseen data, and what it means")
+page_header("What the models tell Sasria", "Each model answers one business question: here is the answer, and what to do about it")
 art.contract_warning()
 info = art.manifest()
 h = info.get("headline", {})
 
 
-def fmt(key, pattern="{:.3f}"):
-    return pattern.format(h[key]) if key in h else "pending"
+def num(key, pattern, default="—"):
+    value = h.get(key)
+    return pattern.format(value) if value is not None else default
 
 
-# The team's own one-line descriptions (Models 1-7), plus the two added for the dashboard (1G, 8)
-MODEL_LINES = [
-    ("1", "checks whether protests spread from campus to campus, or just happen at the same time across the country."),
-    ("1G", "looks one week ahead: how many protests to expect at each university in the next 7 days (added for the early-warning watchlist)."),
-    ("2", "predicts which protests will turn destructive and finds what drives that."),
-    ("3", "explains why some universities lose more money to protest damage than others."),
-    ("4", "tests \"what if\" actions, like engaging or mediating before a protest, to see how much damage they prevent."),
-    ("5", "works out how much money Sasria should keep ready for protest damage, and what each university's risk costs."),
-    ("6", "tests whether quantum computing does Model 5's job better than a normal computer."),
-    ("7", "pulls all the models together into one summary for Sasria and the universities."),
-    ("8", "checks whether a student grievance can warn of a protest before it happens (the early-warning messages)."),
+def table_value(name, getter, default=None):
+    try:
+        return getter(art.table(name)) if art.has(name) else default
+    except (KeyError, IndexError, ValueError):
+        return default
+
+
+mediation = table_value("bn_scenarios", lambda t: t.set_index("index").loc["Mediate every grievance before a protest"])
+price_cut = table_value("risk_price_engagement", lambda t: t["price cut"].median())
+engagement = abs(h["engagement_effect_pp"]) if "engagement_effect_pp" in h else None
+
+# (models, question, answer, what to do, how sure, link page, link label, notebook figures)
+CARDS = [
+    ("1a", "Which actions prevent the most damage?",
+     f"Mediating every grievance before a protest would save about **R{num('mediation_saving_rm', '{:,.0f}')}m a year** nationally"
+     + (f" (likely between R{mediation['saving 95% low']:,.0f}m and R{mediation['saving 95% high']:,.0f}m)."
+        if mediation is not None and "saving 95% low" in mediation else "."),
+     "Fund mediation and early engagement at universities before funding security.",
+     "A fair estimate of the size of the prize; it assumes each action works the way it did in past protests.",
+     "views/savings.py", "Savings by action", ["model4_bayesian_network"]),
+    ("1b, 1e", "How much money should Sasria keep ready?",
+     f"About **R{num('expected_loss_rm', '{:,.0f}')}m** in a normal year, and **R{num('var995_rm', '{:,.0f}')}m** for a bad year that "
+     "comes once in 200 years.",
+     "Hold protest-risk capital at the 1-in-200 level.",
+     "Checked on 2024 and 2025, years the model never saw: the yearly loss landed inside its expected range both times.",
+     "views/capital.py", "Capital at risk", ["model5_actuarial_loss", "model5b_backtest_sensitivity"]),
+    ("1d", "What should each university's risk cost, and how can it cost less?",
+     f"Early engagement would cut a typical university's price by about **{price_cut:.0%}**." if price_cut is not None
+     else "Each university's price, now and with early engagement.",
+     "Offer a premium credit to universities that engage every grievance early.",
+     "Indicative, not a tariff: it rests on how engaged and non-engaged protests ended in the data.",
+     "views/pricing.py", "Pricing for Sasria", ["model5c_university_risk_price", "model5d_engagement_discount"]),
+    ("2a–2c", "Do protests spread from campus to campus?",
+     f"**No.** They come in national hot periods of about **{num('hot_period_days', '{:.0f}')} days** that hit many campuses at once. "
+     "Campuses share a cause rather than setting each other off.",
+     "Watch national pressure, not single campuses, and engage everywhere when it rises.",
+     "Tested directly: activity before and after a protest is the same, which is what you see without contagion.",
+     "views/fmf.py", "#FeesMustFall wave", ["model1b_hawkes_timescale", "model1f_event_study"]),
+    ("2b, 2d", "Can we see protests coming?",
+     f"Roughly. A day ahead the forecast picks the right campus-day **{num('early_warning_auc', '{:.0%}')}** of the time, a week ahead "
+     f"**{num('week_auc', '{:.0%}')}**, against {num('seasonal_auc', '{:.0%}')} and {num('week_seasonal_auc', '{:.0%}')} from the "
+     "calendar alone.",
+     "Use the weekly watchlist to time engagement, especially when protests are building.",
+     "A little better than the calendar on its own, and much better at the size of a surge.",
+     "views/watch.py", "Early-warning watchlist", ["model1d_hawkes_early_warning", "model1g_week_ahead"]),
+    ("2e", "Do student complaints warn of protests?",
+     f"Repeat complaints do: **{num('signal_precision', '{:.0%}')}** of flagged complaints were followed by a protest within "
+     f"{num('signal_window_days', '{:.0f}', '30')} days. The wording of a complaint tells us nothing.",
+     "Treat a grievance reported again and again as the warning sign, and act on it.",
+     "Clear for repeat reports; reading the text was no better than guessing.",
+     "views/watch.py", "Early-warning watchlist", ["model8_grievance_signals"]),
+    ("3a–3b", "Which protests turn destructive, and why?",
+     (f"Engaging students before a protest lowers the chance of damage by about **{engagement:.0f} percentage points**. "
+      if engagement is not None else "") + "What the protest is about, and its size, matter little.",
+     "Engage before protests rather than trying to predict single protests.",
+     f"Good for setting priorities (right {num('escalation_auc', '{:.0%}')} of the time), not for labelling one protest.",
+     "views/escalation.py", "Why protests turn destructive", ["model2a_escalation_models", "model2b_escalation_drivers"]),
+    ("4", "Why do some universities lose more money?",
+     f"Mostly because they have **more protests** (that explains {num('frequency_share', '{:.0%}')} of the difference), "
+     "not because their protests are worse.",
+     "Put prevention where protests are frequent; damage per protest is similar everywhere.",
+     "Clear across all 26 universities.",
+     "views/universities.py", "Universities", ["model3_university_losses"]),
+    ("1c", "Should Sasria invest in quantum computing for this?",
+     "**No.** A normal computer gives the exact answer faster.", "No action needed.",
+     "Tested on the same loss model with a quantum simulator.", None, None, ["model6_quantum_actuarial"]),
 ]
-with st.container(border=True, key="panel_model_lines"):
-    panel_heading(":material/list_alt:", "What each model does", "In one line each. The scoreboard below shows how well each one did.")
-    st.markdown("".join(f'<div class="model-line"><span class="chip">Model {n}</span> {text}</div>' for n, text in MODEL_LINES),
-                unsafe_allow_html=True)
 
-st.markdown("#### Honest scoreboard: each model against a simple baseline on data it never saw")
-board = pd.DataFrame([
-    ["1A–1D", "Hawkes point process", "When do protests come?", f"next-day AUC {fmt('early_warning_auc')}", f"seasonal-only {fmt('seasonal_auc')}", "Small but real gain"],
-    ["1G", "Hawkes, one week ahead", "How many protests next week?", f"AUC {fmt('week_auc')}", f"seasonal-only {fmt('week_seasonal_auc')}",
-     ("Small gain over the season; stated chances match reality" if h.get("week_auc", 0) > h.get("week_seasonal_auc", 1)
-      else "No better than the season alone") if "week_auc" in h else "pending"],
-    ["1E–1F", "Linkage + stress tests", "Does protest spread?", "after/before " + fmt("after_before_destructive_same", "{:.2f}"), "contagion would be ≫ 1", "No contagion: hot periods"],
-    ["2A–2B", "Logistic + LightGBM + SHAP", "Which protests turn destructive?", f"AUC {fmt('escalation_auc')}", f"LightGBM {fmt('lightgbm_auc')} · coin flip 0.500", "Modest: prioritise, don't label"],
-    ["3", "Hierarchical Bayesian", "Why do some universities lose more?", "frequency share " + fmt("frequency_share", "{:.0%}"), "—", "They protest more often"],
-    ["4", "Bayesian network", "What is each stakeholder action worth?", "mediation " + fmt("mediation_saving_rm", "R{:,.0f}m/yr"), "status quo", "Size of the prize, not a guarantee"],
-    ["5", "Actuarial (NB × GPD + credibility)", "How much capital is at risk?", "1-in-200 " + fmt("var995_rm", "R{:,.0f}m"), "backtest 2024–25", "Synthetic tail is thin"],
-    ["6", "Quantum amplitude estimation", "Can quantum compute Sasria's tail risk?", "see quantum table", "exact classical answer", "Ready for future hardware, not better today"],
-    ["8", "Grievance signals (TF-IDF + details)", "Does a message warn of a protest?", f"AUC {fmt('signal_auc')}", f"words only {fmt('signal_words_auc')}", "Details warn, words don't"],
-], columns=["model", "method", "question", "result on unseen data", "compared with", "verdict"])
-st.dataframe(board, hide_index=True)
+for models_, question, answer, action, sure, link, label, figure_files in CARDS:
+    with st.container(border=True, key=f"panel_model_{models_}"):
+        head, go_to = st.columns([4, 1.3], vertical_alignment="center")
+        with head:
+            panel_heading(":material/help:", question)
+        if link:
+            page_link(go_to, link, f"Open {label}", ":material/arrow_forward:")
+        answer_html = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", answer)          # markdown bold inside an HTML block
+        st.markdown(f'<div class="answer">{answer_html}</div>', unsafe_allow_html=True)
+        a, b = st.columns(2, gap="medium")
+        a.markdown(f'<div class="card flag"><div class="meta"><b>What to do</b></div><div class="body">{action}</div></div>',
+                   unsafe_allow_html=True)
+        b.markdown(f'<div class="card calm"><div class="meta"><b>How sure we are</b></div><div class="body">{sure}</div>'
+                   f'<div class="chips"><span class="chip">Model {models_}</span></div></div>', unsafe_allow_html=True)
+        shown = [f for f in figures.MODEL_FIGURES if f.file in figure_files and (art.ARTIFACTS / "figures" / f"{f.file}.png").exists()]
+        if shown:
+            with st.expander("See the chart from the notebook"):
+                for figure in shown:
+                    figures.show(figure)
 
-shown = figures.available(figures.MODEL_FIGURES)
-if shown:
-    st.markdown("### The models' own charts")
-    st.markdown("Each chart comes straight from the notebook, with what it means in one sentence. "
-                "The exploration charts are on the **Data story** page.")
-    group = None
-    for figure in shown:
-        if figure.group != group:
-            group = figure.group
-            st.markdown(f"#### {group}")
-        figures.show(figure)
-extra = figures.unlisted()
-if extra:
-    with st.expander(f"Other figures from the notebook ({len(extra)})"):
-        for path in extra:
-            st.image(str(path), caption=path.stem.replace("_", " "), width="stretch")
-
-st.markdown("### For analysts")
-status = info.get("blocks", {})
-if status:
-    with st.expander("Export status (from the notebook's EXPORT cell)"):
-        st.dataframe(pd.DataFrame({"block": list(status), "status": list(status.values())}), hide_index=True)
-        st.caption(f"Exported {info.get('exported_at', '?')} · versions {info.get('versions', {})}")
-
-if art.has("model_summary"):
-    st.markdown("#### Plain-language summary (MODEL 7)")
-    st.dataframe(art.table("model_summary"), hide_index=True)
-
-tables = {"Escalation scores (2A)": "escalation_scores", "Early-warning scores (1D)": "early_warning_scores",
-          "Hawkes clustering (1C)": "hawkes_clustering", "Bayesian network scenarios (4)": "bn_scenarios",
-          "Actuarial risk (5)": "actuarial_risk", "Backtest (5B)": "actuarial_backtest", "Credibility sensitivity (5B)": "actuarial_sensitivity",
-          "Quantum benchmark (6)": "quantum_race", "Grievance signal scores (8)": "grievance_signal_scores",
-          "Real episodes used for validation": "real_episodes"}
-available = {label: name for label, name in tables.items() if art.has(name)}
-if available:
-    st.markdown("#### Model tables")
-    label = st.selectbox("Table", list(available))
-    st.dataframe(art.table(available[label]).rename(columns={"index": ""}).round(3), hide_index=True)
-
-footer(info["disclaimer"])
+with st.expander("For analysts: scores on unseen data, the notebook's own summary, and the model tables"):
+    def fmt(key, pattern="{:.3f}"):
+        return pattern.format(h[key]) if key in h else "pending"
+    board = pd.DataFrame([
+        ["1a", "Bayesian network", "mediation " + fmt("mediation_saving_rm", "R{:,.0f}m/yr"), "status quo"],
+        ["1b", "Negative binomial × GPD tail + credibility", "1-in-200 " + fmt("var995_rm", "R{:,.0f}m"), "backtest 2024–25 (1e)"],
+        ["2a–2b", "Size-aware Hawkes", f"next-day AUC {fmt('early_warning_auc')}", f"seasonal-only {fmt('seasonal_auc')}"],
+        ["2c", "Event study + time reversal", "after/before " + fmt("after_before_destructive_same", "{:.2f}"), "contagion would be ≫ 1"],
+        ["2d", "Hawkes, 7 days ahead", f"AUC {fmt('week_auc')}", f"seasonal-only {fmt('week_seasonal_auc')}"],
+        ["2e", "Grievance signals", f"AUC {fmt('signal_auc')}", f"words only {fmt('signal_words_auc')}"],
+        ["3a–3b", "Logistic regression (+ LightGBM, SHAP)", f"AUC {fmt('escalation_auc')}", f"LightGBM {fmt('lightgbm_auc')}"],
+        ["4", "Hierarchical Bayesian", "frequency share " + fmt("frequency_share", "{:.0%}"), "—"],
+    ], columns=["model", "method", "result on unseen data", "compared with"])
+    st.dataframe(board, hide_index=True)
+    if art.has("model_summary"):
+        st.markdown("**The notebook's own summary (Model 5)**")
+        st.dataframe(art.table("model_summary"), hide_index=True)
+    tables = {"Escalation scores": "escalation_scores", "Early-warning scores": "early_warning_scores",
+              "Week-ahead scores": "week_ahead_scores", "Hot-period clustering": "hawkes_clustering",
+              "Action scenarios": "bn_scenarios", "Capital (risk table)": "actuarial_risk", "Backtest": "actuarial_backtest",
+              "Credibility sensitivity": "actuarial_sensitivity", "Quantum benchmark": "quantum_race",
+              "Grievance signal scores": "grievance_signal_scores", "Real damage episodes": "real_episodes"}
+    available = {k: v for k, v in tables.items() if art.has(v)}
+    if available:
+        pick = st.selectbox("Model table", list(available))
+        st.dataframe(art.table(available[pick]).rename(columns={"index": ""}).round(3), hide_index=True)
+footer()

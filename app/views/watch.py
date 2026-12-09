@@ -1,7 +1,7 @@
 """Protest Watch: replay of the unseen test period, day by day.
 
-Map = MODEL 1D next-day protest forecast (Hawkes) + protests that actually started (red dots).
-Feed = MODEL 8 grievance signals: messages flagged on the day they were sent, then marked "came true" / "false alarm".
+Map = Model 2b next-day protest forecast (Hawkes) + protests that actually started (red dots).
+Feed = Model 2e grievance signals: messages flagged on the day they were sent, then marked "came true" / "false alarm".
 Filters: province, then university (the list follows the province). Universities sit in the province of their main campus.
 """
 import datetime as dt
@@ -15,12 +15,12 @@ from lib import artifacts as art
 from lib import sa_map
 from lib.theme import HEAT_RAMP, INK, REFERENCE_GREY, SERIES_GREEN, footer, kpi_card, kpi_row, page_header, panel_heading
 
-page_header("Protest Risk Watch", "Replay of the unseen test period: what the models saw each day, and what actually happened")
+page_header("Early-warning watchlist", "Who needs attention tomorrow and in the next 7 days, and what to do first")
 art.contract_warning()
 info = art.manifest()
 
 if not art.has("hawkes_daily", "universities"):
-    art.pending("Protest Watch map", "hawkes_daily (MODEL 1D)")
+    art.pending("Protest Watch map", "hawkes_daily (Model 2b)")
     footer(info["disclaimer"])
     st.stop()
 
@@ -208,7 +208,7 @@ def show_watchlist(today: pd.Timestamp):
         horizon = choice.segmented_control("Looking ahead", [TOMORROW, NEXT_WEEK], default=NEXT_WEEK if len(weekly) else TOMORROW,
                                            key="horizon", label_visibility="collapsed") or TOMORROW
         if horizon == NEXT_WEEK and not len(weekly):
-            art.pending("7-day watchlist", "hawkes_week (MODEL 1G)")
+            art.pending("7-day watchlist", "hawkes_week (Model 2d)")
             horizon = TOMORROW
         rows = watchlist_rows(today, horizon).loc[lambda r: r.index.isin(scope_ids)]
         shown = rows if len(scope_ids) <= 7 else rows.head(8)
@@ -219,12 +219,12 @@ def show_watchlist(today: pd.Timestamp):
                          "university": st.column_config.TextColumn("Code", width="small"),
                          "name": st.column_config.TextColumn("University", width="medium"),
                          "chance": st.column_config.ProgressColumn(f"Chance of a protest {window}", format="%.0f%%", min_value=0, max_value=100,
-                                                                   help="1 − e^(−expected protests). MODEL 1D (tomorrow) or 1G (7 days)."),
+                                                                   help="1 − e^(−expected protests). Model 2b (tomorrow) or 1G (7 days)."),
                          "vs normal": st.column_config.NumberColumn("vs normal for the season", format="%.2f×"),
-                         "warnings": st.column_config.NumberColumn("Open warnings", help=f"Flagged grievances from the last {window_days} days with no protest yet (MODEL 8)."),
+                         "warnings": st.column_config.NumberColumn("Open warnings", help=f"Flagged grievances from the last {window_days} days with no protest yet (Model 2e)."),
                          "at stake": st.column_config.NumberColumn("Insured loss at stake", format="R%.1fm",
                                                                    help="Expected protests × the university's share that turn destructive × average insured loss "
-                                                                        "of a destructive protest (MODEL 4, 2025 rand)."),
+                                                                        "of a destructive protest (Model 1a, 2025 rand)."),
                          "action": st.column_config.TextColumn("First action", width="medium"),
                      })
         quality = []
@@ -279,7 +279,7 @@ def render():
             else f"first results after {window_days} days",
             help=f"Of the warning messages old enough to judge, how many were followed by a protest within {window_days} days."))
     else:
-        k.append(kpi_card("Warnings that came true", "—", "waiting for the notebook (MODEL 8)"))
+        k.append(kpi_card("Warnings that came true", "—", "waiting for the notebook (Model 2e)"))
 
     kpi_row(k)
     show_watchlist(today)
@@ -342,7 +342,7 @@ def render():
                       f"Student grievance reports, scored on the day they were logged. A warning means the model "
                       f"thinks a protest may follow within {window_days} days.")
         if not len(signals):
-            art.pending("Early-warning messages", "grievance_signals (MODEL 8)")
+            art.pending("Early-warning messages", "grievance_signals (Model 2e)")
             return
         signal_score = round(100 * art.headline("signal_auc", 0))
         words_score = round(100 * art.headline("signal_words_auc", 0))
@@ -389,7 +389,7 @@ def render():
                                 & (sig_scope["date_reported"] > today - pd.Timedelta(days=window_days))]
         came_true = open_alerts[(open_alerts["protest_within_window"] == 1) & (open_alerts["protest_start"] <= today)]
         st.caption(f"Last {window_days} days: {len(open_alerts):,} warnings, {len(came_true):,} already followed by a protest. "
-                   "Messages are simulated grievance records from the competition data; the location is the campus they came from.")
+                   "Messages are grievance records from Sasria's data; the location is the campus they came from.")
 
     # ---------- forecast vs what happened ----------
     with st.container(border=True, key="panel_trend"):
@@ -428,9 +428,9 @@ with st.expander("How to read this page"):
 - **About the warnings:** the model looks at a grievance's history, mainly how often it was reported before.
   The wording of a message on its own tells us nothing, so it is shown for context only.
 """)
-    st.caption(f"For analysts: map and forecast line = MODEL 1D Hawkes next-day intensity (AUC {art.headline('early_warning_auc', float('nan')):.3f} "
-               f"vs {art.headline('seasonal_auc', float('nan')):.3f} seasonal-only, unseen period). Warnings = MODEL 8 "
+    st.caption(f"For analysts: map and forecast line = Model 2b Hawkes next-day intensity (AUC {art.headline('early_warning_auc', float('nan')):.3f} "
+               f"vs {art.headline('seasonal_auc', float('nan')):.3f} seasonal-only, unseen period). Warnings = Model 2e "
                f"({art.headline('signal_model', '')}, AUC {art.headline('signal_auc', float('nan')):.3f}; TF-IDF words only "
-               f"{art.headline('signal_words_auc', float('nan')):.3f}). No contagion: MODEL 1F. Shading uses one fixed scale per mode "
+               f"{art.headline('signal_words_auc', float('nan')):.3f}). No contagion: Model 2c. Shading uses one fixed scale per mode "
                "(sixths of all province-days in the replay).")
 footer(info["disclaimer"])

@@ -9,21 +9,20 @@ ranked by the insured loss at stake, with the reason and an engagement-first act
 every action. Alerts are a reason to talk sooner, never for pre-emptive security (Constitution s.17).
 
 ## Pages (menu order; What if? is last on purpose)
-| Page | Submission module | What it shows | Models |
-|---|---|---|---|
-| **Early warning** | the system | Watchlist (tomorrow / next 7 days), clickable map, warning-message feed, replay of the unseen period as proof | 1D, 1G, 2A, 4, 8 |
-| **Models** | — | Scoreboard vs simple baselines, every model chart with a one-line takeaway, analyst tables | all |
-| **Data story** | — | The notebook's exploration figures (Figures 1–15), real vs simulated marked | — |
-| **Data & Power BI** | — | Sources, CSV pack for Power BI, optional embedded report | — |
-| Findings → **Does protest spread?** | research question | Tested, not found: hot periods instead | 1B–1F |
-| Findings → **Why protests turn destructive** | 1 | Drivers of damage, dialogue, grievance type | 2A, 2B, Fig 11–12 |
-| Findings → **Damage and recovery** | 2 and 3 | Asset priority, recovery time, real cases | Fig 13–14, 5 |
-| Findings → **Universities** | — | One profile per university (`?uni=WITS`) | 1C, 1D, 2A, 3, 5C, 5D, 8 |
-| Act → **Stakeholder playbook** | 4 | Who does what at each stage, each tied to a number | all |
-| Act → **What a protest costs** | 5 | Cost calculator and the awareness gap | 4, Fig 14–15 |
-| Act → **What if?** | sliders | Re-run the fitted models | 2B, 4, 5 |
+| Page | What it shows | Notebook |
+|---|---|---|
+| **#FeesMustFall wave** (opening tab) | Real protests Oct 2015 – Nov 2016, one lane per university, national triggers, hot periods shaded | Figure 4, Model 2a |
+| **Savings by action** | Rand saved per year by each action before a protest, with 95% ranges | Model 1a |
+| **Capital at risk** | 20,000 simulated years of insured loss, with the normal year, 1-in-20 and 1-in-200 marked | Model 1b, 1e |
+| **Pricing for Sasria** | Each university's price today vs with early engagement; the premium-credit action | Model 1d |
+| **Data & Power BI** | Sources, Power BI starter pack and guide, embedded report | — |
+| Findings → Does protest spread?, Why protests turn destructive, Damage and recovery, Universities, Models (what the models tell Sasria), Data story | | 2a–2c, 3a–3b, 4, Figures 1–12 |
+| Act → Early-warning watchlist, Stakeholder playbook, What a protest costs, What if? | | 2b, 2d, 2e, 1a, 1b |
 
-The Protest Watch map is adapted from the team's majorities-at-risk dashboard (municipal base, dashed province borders);
+Model numbers follow the notebook from v9 (Copy_of_Challenge2_final (3)): 1a–1e Sasria money, 2a–2c timing and contagion,
+3a–3b escalation, 4 university losses, 5 summary. Added for the dashboard: 2d (one week ahead), 2e (grievance warnings).
+
+The watchlist map is adapted from the team's majorities-at-risk dashboard (municipal base, dashed province borders);
 the drop shadow is borrowed from a Displayr map. Boundary sources: `data/geo/SOURCES.md`.
 
 ## Updating after the notebook changes

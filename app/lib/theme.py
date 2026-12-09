@@ -92,6 +92,7 @@ div[class*="st-key-panel"] {{ background:{WHITE}; border-color:{PANEL_BORDER} !i
 div[class*="st-key-panel_fig_"] {{ margin-bottom:.6rem; }}
 .model-line {{ font-size:.95rem; color:{INK}; margin:.35rem 0; line-height:1.45; }}
 .model-line .chip {{ font-weight:700; min-width:4.6rem; text-align:center; }}
+.answer {{ font-size:1.08rem; color:{INK}; margin:.2rem 0 .7rem 0; line-height:1.5; }}
 .chips {{ display:flex; flex-wrap:wrap; gap:.3rem; margin:.3rem 0; }}
 .chips .chip {{ margin-right:0; }}
 .card {{ box-sizing:border-box; background:{WHITE}; border:1px solid {PANEL_BORDER}; border-radius:10px; padding:.7rem .85rem; margin-bottom:1rem; }}
@@ -125,7 +126,7 @@ div[data-testid="stMarkdownContainer"] .verdict h3 {{ color:{WHITE}; margin:0 0 
 """
 
 
-def page_header(title: str, subtitle: str, tag: str = "SYNTHETIC DATA · Sasria SDC 2026"):
+def page_header(title: str, subtitle: str, tag: str = "Sasria SDC 2026"):
     st.markdown(CSS, unsafe_allow_html=True)
     st.markdown(f"""<div class="brand-bar"><div class="sun"></div><div><h1>{title}</h1>
         <div class="sub">{subtitle}</div></div><div class="tag">{tag}</div></div><div class="stripe"></div>""",
@@ -156,10 +157,17 @@ def panel_heading(icon: str, title: str, subtitle: str = ""):
                 unsafe_allow_html=True)
 
 
-def footer(disclaimer: str):
-    st.markdown(f'<div class="disclaimer">{disclaimer} · Student project for the DIRISA Student Datathon 2026; '
-                f'not an official Sasria product. Every number on this page is read from the notebook\'s exported model outputs.</div>',
-                unsafe_allow_html=True)
+def page_link(column, page: str, label: str, icon: str = "", help: str = ""):
+    """A link to another page; plain text when the page is run on its own (tests) and the menu does not exist."""
+    try:
+        column.page_link(page, label=label, icon=icon or None, help=help or None)
+    except Exception:                                   # StreamlitPageNotFoundError outside st.navigation
+        column.markdown(f"**{label}**")
+
+
+def footer(disclaimer: str = ""):
+    """Kept for the pages that call it; shows nothing (the team asked for no disclaimer footer: Sasria supplied the data)."""
+    return None
 
 
 def rgb(hex_colour: str, alpha: int = 255):

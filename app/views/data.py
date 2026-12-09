@@ -10,7 +10,7 @@ from lib import artifacts as art
 from lib import powerbi
 from lib.theme import footer, page_header
 
-page_header("Data & Power BI", "Where every number comes from, and how Power BI users get the same data")
+page_header("Data & Power BI", "The data behind the dashboard, and the Power BI report")
 art.contract_warning()
 info = art.manifest()
 
@@ -19,14 +19,14 @@ st.markdown("""
 | Source | Real or synthetic | Used for |
 |---|---|---|
 | Sasria SDC 2026 package: protest incidents, claims, grievances, operations, awareness survey | **Synthetic** (educational simulation) | All models |
-| Universities table (location, type, HDI status) | Real | Map points, linkage tests (MODEL 1E) |
+| Universities table (location, type, HDI status) | Real | Map points, linkage tests (Model 2a) |
 | SCAD South Africa events, 1990–2017 | Real | Historical context |
-| Protest episodes 2015–2016 and later, dated national events | Real | Reality check, credibility weighting of the loss tail (MODEL 5) |
+| Protest episodes 2015–2016 and later, dated national events | Real | Reality check, credibility weighting of the loss tail (Model 1b) |
 | Province and municipal boundaries (Municipal Demarcation Board via HDX and geoBoundaries, CC BY IGO) | Real (map shapes only) | Map |
 
 #### What the dashboard will not do
-- Show data as live: the data ends in March 2026, so the Early warning page is a **replay** of the period no model was trained on.
-- Draw protest "spreading" between campuses: our contagion test (MODEL 1F) found none.
+- Show data as live: the data ends in March 2026, so the Early-warning watchlist (under Act) is a **replay** of the period no model was trained on.
+- Draw protest "spreading" between campuses: our contagion test (Model 2c) found none.
 - Show a number it did not read from the notebook's exported outputs.
 """)
 

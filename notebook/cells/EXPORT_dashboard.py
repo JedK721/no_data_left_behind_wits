@@ -47,6 +47,21 @@ def block_reference():
     save_frame(campuses.drop_duplicates("campus_id"), "campuses", index=False)
 export_block("reference", block_reference)
 
+# ---- Real protest episodes and national triggers (the #FeesMustFall wave figure) ----
+def block_episodes():
+    ep = data[EP_KEY].copy()
+    ep["exact_date"] = is_exact(ep) if "is_exact" in globals() else True
+    keep = [c for c in ["episode_id", "university_id", "province", "onset", "destructive", "exact_date", "outcome", "description"]
+            if c in ep.columns]
+    save_frame(ep[keep].dropna(subset=["onset"]), "episodes_real", index=False)
+    trig = data[TRIG_KEY]
+    trig = trig[trig["scope"].eq("national")] if "scope" in trig.columns else trig
+    save_frame(trig[[c for c in ["date", "event_type", "description", "scope"] if c in trig.columns]].sort_values("date"),
+               "national_triggers", index=False)
+    if "ZOOM_START" in globals():
+        headline.update(fmf_start=str(pd.Timestamp(ZOOM_START).date()), fmf_end=str(pd.Timestamp(ZOOM_END).date()))
+export_block("episodes", block_episodes)
+
 # ---- Protests: yearly counts by university (map over time) + every test-period protest with its model scores ----
 def block_protests():
     yearly = (model_df.assign(year=model_df["event_start_date"].dt.year, university_id=model_df["university_id"].astype(str))

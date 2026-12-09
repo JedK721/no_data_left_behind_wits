@@ -1,4 +1,4 @@
-"""Does protest spread? The honest contagion view: what MODEL 1 tested, what it found, and what we show instead."""
+"""Does protest spread? The honest contagion view: what Model 2 tested, what it found, and what we show instead."""
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -9,7 +9,7 @@ from lib import models
 from lib.theme import (INK_MUTED, NB_GREEN, REFERENCE_GREY, SASRIA_GOLD, SERIES_GOLD, SERIES_GREEN, SERIES_RED, footer, kpi,
                        page_header)
 
-page_header("Does protest spread from campus to campus?", "MODEL 1 tested contagion directly. Here is the test, the answer, and what the map shows instead")
+page_header("Does protest spread from campus to campus?", "No. Protests rise and fall together across the country, in national hot periods")
 art.contract_warning()
 info = art.manifest()
 h = info.get("headline", {})
@@ -28,14 +28,17 @@ if "contagion_found" in h:
             f"(registration season, funding delays), they don't cause each other.")
     st.markdown(f'<div class="verdict"><h3>{title}</h3>{body}</div>', unsafe_allow_html=True)
 else:
-    art.pending("Contagion verdict", "MODEL 1F (event study + time reversal)")
+    art.pending("Contagion verdict", "Model 2c (event study + time reversal)")
 
 st.write("")
 c = st.columns(4)
-kpi(c[0], "Hot period length", f"{h.get('hot_period_days', float('nan')):.0f} days", f"half-life {h.get('hot_period_half_life', float('nan')):.1f} days (MODEL 1B)")
-kpi(c[1], "After ÷ before a protest", f"{h.get('after_before_destructive_same', float('nan')):.2f}", "same university, destructive (1F). Contagion: well above 1")
-kpi(c[2], "Does distance matter?", "No", "nearby campuses are not more linked (1E)")
-kpi(c[3], "Early warning AUC", f"{h.get('early_warning_auc', float('nan')):.3f}", f"vs {h.get('seasonal_auc', float('nan')):.3f} seasonal-only (1D, unseen data)")
+kpi(c[0], "Hot period length", f"{h.get('hot_period_days', float('nan')):.0f} days", f"half-life {h.get('hot_period_half_life', float('nan')):.1f} days (Model 2a)")
+kpi(c[1], "After ÷ before a protest", f"{h.get('after_before_destructive_same', float('nan')):.2f}", "same university, destructive (2c). Contagion: well above 1")
+if art.has("linkage_structures"):
+    kpi(c[2], "Does distance matter?", "No", "nearby campuses are not more linked")
+else:
+    kpi(c[2], "Universities moving together", "Nationally", "big universities swing most with every wave (Model 2a)")
+kpi(c[3], "Early warning AUC", f"{h.get('early_warning_auc', float('nan')):.3f}", f"vs {h.get('seasonal_auc', float('nan')):.3f} seasonal-only (Model 2b, unseen data)")
 
 st.markdown("### 1 · The test: activity before vs after a protest")
 if art.has("event_study_curves"):
@@ -65,38 +68,39 @@ if art.has("event_study_curves"):
             st.dataframe(art.table("time_reversal").round(3), hide_index=True)
             st.caption("Contagion would make the forward fit clearly better and forward effects clearly larger (p < 0.05).")
 else:
-    art.pending("Event study", "MODEL 1F")
+    art.pending("Event study", "Model 2c")
 
-st.markdown("### 2 · Is there an epicentre? Does distance, province or prestige carry protest?")
-left, right = st.columns([1.35, 1])
-with left:
-    if art.has("linkage_structures"):
-        links = art.table("linkage_structures").set_index("linkage structure")
-        links = links.drop("National, same sensitivity everywhere", errors="ignore").sort_values("test gain vs national")
-        colours = [NB_GREEN if "Size-aware national (main model)" == name else (SERIES_GOLD if g > 2 else REFERENCE_GREY)
-                   for name, g in zip(links.index, links["test gain vs national"])]
-        fig = go.Figure(go.Bar(x=links["test gain vs national"], y=links.index, orientation="h", marker_color=colours,
-                               text=[f"{v:+.1f}" for v in links["test gain vs national"]], textposition="outside",
-                               hovertemplate="%{y}<br>test gain %{x:.1f}<extra></extra>"))
-        fig.update_layout(height=470, title="How much each linkage idea improves the forecast of unseen protests",
-                          xaxis_title="test log-likelihood gain vs one national rate (higher = better)", margin=dict(l=10, r=40))
-        st.plotly_chart(fig, config={"displayModeBar": False})
-    else:
-        art.pending("Linkage structures", "MODEL 1E")
-with right:
-    st.markdown(f"""
-A Hawkes model *can* assign each protest a "parent", an epicentre. Before drawing that on a map we checked whether
-the parent links carry real information:
+if art.has("linkage_structures"):                     # the linkage test (an earlier notebook's Model 1E), shown only if exported
+    st.markdown("### 2 · Is there an epicentre? Does distance, province or prestige carry protest?")
+    left, right = st.columns([1.35, 1])
+    with left:
+        if art.has("linkage_structures"):
+            links = art.table("linkage_structures").set_index("linkage structure")
+            links = links.drop("National, same sensitivity everywhere", errors="ignore").sort_values("test gain vs national")
+            colours = [NB_GREEN if "Size-aware national (main model)" == name else (SERIES_GOLD if g > 2 else REFERENCE_GREY)
+                       for name, g in zip(links.index, links["test gain vs national"])]
+            fig = go.Figure(go.Bar(x=links["test gain vs national"], y=links.index, orientation="h", marker_color=colours,
+                                   text=[f"{v:+.1f}" for v in links["test gain vs national"]], textposition="outside",
+                                   hovertemplate="%{y}<br>test gain %{x:.1f}<extra></extra>"))
+            fig.update_layout(height=470, title="How much each linkage idea improves the forecast of unseen protests",
+                              xaxis_title="test log-likelihood gain vs one national rate (higher = better)", margin=dict(l=10, r=40))
+            st.plotly_chart(fig, config={"displayModeBar": False})
+        else:
+            art.pending("Linkage structures", "Model 2a")
+    with right:
+        st.markdown(f"""
+    A Hawkes model *can* assign each protest a "parent", an epicentre. Before drawing that on a map we checked whether
+    the parent links carry real information:
 
-- **Distance** (nearby campuses influence each other more): no improvement.
-- **Province**, **prestige tier**, **institution type**, **historically disadvantaged**: no improvement beyond noise.
-- **University size**: the only thing that matters. Big universities move most with every national wave
-  (UNISA has the most protests and the most sensitivity).
+    - **Distance** (nearby campuses influence each other more): no improvement.
+    - **Province**, **prestige tier**, **institution type**, **historically disadvantaged**: no improvement beyond noise.
+    - **University size**: the only thing that matters. Big universities move most with every national wave
+      (UNISA has the most protests and the most sensitivity).
 
-Since the parent links don't hold up (MODEL 1F) and geography adds nothing (MODEL 1E), an epicentre arrow would show
-something our own models rejected. **What we show instead**: how hot the country is (hot-period gauge), each
-university's next-day risk, and which universities swing most with national waves.
-""")
+    Since the parent links don't hold up (Model 2c) and geography adds nothing (Model 2a), an epicentre arrow would show
+    something our own models rejected. **What we show instead**: how hot the country is (hot-period gauge), each
+    university's next-day risk, and which universities swing most with national waves.
+    """)
 
 st.markdown("### 3 · What we show instead: national hot periods")
 if art.has("hawkes_daily"):
@@ -136,7 +140,7 @@ if art.has("hawkes_sensitivity"):
                                           array=sens["95% high"] - sens["extra protests per 100 elsewhere"],
                                           arrayminus=sens["extra protests per 100 elsewhere"] - sens["95% low"]),
                              hovertemplate="%{y}: %{x:.2f} extra per 100 elsewhere<extra></extra>"))
-    fig.update_layout(height=620, title="Extra protests at each university per 100 protests elsewhere (95% interval, MODEL 1C)",
+    fig.update_layout(height=620, title="Extra protests at each university per 100 protests elsewhere (95% interval, Model 2a)",
                       xaxis_title="extra protests per 100 elsewhere", margin=dict(l=10))
     st.plotly_chart(fig, config={"displayModeBar": False})
     st.caption("This tracks university size (rank correlation with number of protests ≈ 0.97): big universities ride national waves, "

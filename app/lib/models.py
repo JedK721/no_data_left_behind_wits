@@ -1,8 +1,8 @@
 """Live what-if calculations that reuse the notebook's fitted models exactly (no new modelling here).
 
-- escalation_risk: MODEL 2B driver model (fitted sklearn pipeline) on the unseen test protests
-- bn_damage_mix:   MODEL 4 damage_under(), same algorithm, on the exported probability tables
-- simulate_losses: MODEL 5 simulate_years(), same algorithm, on the exported parameters
+- escalation_risk: Model 3b driver model (fitted sklearn pipeline) on the unseen test protests
+- bn_damage_mix:   Model 1a damage_under(), same algorithm, on the exported probability tables
+- simulate_losses: Model 1b simulate_years(), same algorithm, on the exported parameters
 """
 import numpy as np
 import pandas as pd
@@ -12,7 +12,7 @@ from scipy import stats
 from . import artifacts as art
 
 
-# ---------- MODEL 2B: escalation what-if ----------
+# ---------- Model 3b: escalation what-if ----------
 def escalation_risk(edits: dict, university: str | None = None) -> tuple[float, float, int]:
     """Mean predicted P(destructive) over test protests, as recorded vs with edits. Returns (baseline, edited, n)."""
     driver = art.model("escalation_driver_model")
@@ -57,7 +57,7 @@ def recorded_engagement_share(university: str | None = None) -> float:
     return float((base["engaged_before_protest"].astype(str) == "True").mean())
 
 
-# ---------- MODEL 4: Bayesian network what-if ----------
+# ---------- Model 1a: Bayesian network what-if ----------
 def bn_damage_mix(action_mix: dict | None = None, set_conditions: dict | None = None) -> np.ndarray:
     """Damage distribution [None, Minor, Moderate, Severe] for a population with the observed mix of conditions.
 
@@ -103,7 +103,7 @@ def bn_summary(mix: np.ndarray) -> dict:
             "status quo P(destructive)": 1 - status_quo[0]}
 
 
-# ---------- MODEL 5: actuarial simulation ----------
+# ---------- Model 1b: actuarial simulation ----------
 @st.cache_data(show_spinner=False)
 def simulate_losses(frequency_multiplier: float, credibility_z: float, years: int, seed: int = 42) -> np.ndarray:
     p = art.json_file("actuarial_params")
@@ -128,7 +128,7 @@ def risk_measures(totals: np.ndarray) -> dict:
             "1-in-200 year (VaR 99.5%)": var_995 / 1e6, "TVaR 99.5%": totals[totals >= var_995].mean() / 1e6}
 
 
-# ---------- Hot periods (MODEL 1D outputs, aggregated for display) ----------
+# ---------- Hot periods (Model 2b outputs, aggregated for display) ----------
 @st.cache_data(show_spinner=False)
 def national_heat() -> pd.DataFrame:
     daily = art.table("hawkes_daily")

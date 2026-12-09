@@ -17,6 +17,9 @@ src = pathlib.Path(args[0])
 append = [pathlib.Path(a) for a in args[args.index("--append") + 1:]] if "--append" in args else []
 content = ROOT / "build" / "content"
 content.mkdir(parents=True, exist_ok=True)
+for leftover in content.iterdir():                        # start clean: figures and exports from an older notebook must not survive
+    if leftover.name not in ("data", "sasria_sdc"):
+        shutil.rmtree(leftover) if leftover.is_dir() and not leftover.is_symlink() else leftover.unlink()
 for name, target in {"data": ROOT / "data/raw/csv", "sasria_sdc": ROOT / "data/raw/sasria_sdc"}.items():
     link = content / name
     if not link.exists():
