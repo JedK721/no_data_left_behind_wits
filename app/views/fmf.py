@@ -6,6 +6,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from lib import artifacts as art
+from lib import research
 from lib.theme import NB_GREEN, SERIES_GREEN, SERIES_RED, footer, kpi_card, kpi_row, page_header, panel_heading
 
 page_header("The #FeesMustFall wave", "October 2015 to November 2016: real protests at South African universities, and the national hot periods they came in")
@@ -53,6 +54,8 @@ for _, run in ordered.groupby(run_id):
                        "provinces": run["province"].nunique(), "protests": len(run),
                        "destructive": int((run["outcome"] == "Destructive").sum())})
 bursts = pd.DataFrame(bursts)
+
+research.show(key="panel_research_fmf")
 
 # ---------- headline numbers ----------
 cards = [kpi_card("Protests in the wave", f"{len(wave)}", f"at {wave['university_id'].nunique()} universities in {wave['province'].nunique()} provinces",

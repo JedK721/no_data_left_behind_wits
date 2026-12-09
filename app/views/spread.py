@@ -5,6 +5,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from lib import artifacts as art
+from lib import research
 from lib import models
 from lib.theme import (INK_MUTED, NB_GREEN, REFERENCE_GREY, SASRIA_GOLD, SERIES_GOLD, SERIES_GREEN, SERIES_RED, footer, kpi,
                        page_header)
@@ -13,6 +14,8 @@ page_header("Does protest spread from campus to campus?", "No. Protests rise and
 art.contract_warning()
 info = art.manifest()
 h = info.get("headline", {})
+
+research.show(key="panel_research_spread")
 
 # ---------- verdict ----------
 if "contagion_found" in h:

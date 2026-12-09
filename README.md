@@ -3,6 +3,11 @@
 A Streamlit dashboard built entirely on the team notebook's models. **Every number comes from the notebook's exported outputs**: the dashboard never retrains a model or types in a figure.
 
 ## What problem it solves
+**Research question** (submission and notebook cell 1): *Do campus protests spread via measurable provincial and temporal
+contagion, where unrest at one university significantly raises protest onset or escalation risk at nearby institutions within
+short time windows?* Answered at the top of Next wave, #FeesMustFall wave, Does protest spread? and Models: **no** on both
+counts (Model 2c event study and time reversal; Model 2c provincial test), with national hot periods instead (Model 2a).
+
 The team's submission: Sasria, universities and SRCs lack an evidence-based way to spot high-risk protests **before**
 damage happens. The dashboard is that early-warning system: a watchlist of campuses for tomorrow and the next 7 days,
 ranked by the insured loss at stake, with the reason and an engagement-first action for each, and the evidence behind
@@ -27,13 +32,13 @@ The watchlist map is adapted from the team's majorities-at-risk dashboard (munic
 the drop shadow is borrowed from a Displayr map. Boundary sources: `data/geo/SOURCES.md`.
 
 ## Updating after the notebook changes
-1. In the notebook, make sure the last three cells are `notebook/cells/MODEL_8_grievance_signals.py`, `notebook/cells/MODEL_1G_week_ahead.py` and `notebook/cells/EXPORT_dashboard.py` (paste them in once).
+1. In the notebook, make sure the last four cells are `notebook/cells/MODEL_2c_provincial.py` (the provincial half of the research question), `notebook/cells/MODEL_8_grievance_signals.py`, `notebook/cells/MODEL_1G_week_ahead.py` and `notebook/cells/EXPORT_dashboard.py` (paste them in once). The dashboard never edits the notebook itself.
 2. Runtime → Run all. The EXPORT cell prints which blocks exported and which are pending, and zips `/content/artifacts.zip`.
 3. Unzip into this folder as `artifacts/` (replace the old one). Restart the dashboard.
 
 Or run it all locally (same code, local data copy; your notebook file is not modified):
 ```bash
-.venv/bin/python tools/run_notebook.py "notebook/<notebook>.ipynb" --append notebook/cells/MODEL_8_grievance_signals.py notebook/cells/MODEL_1G_week_ahead.py notebook/cells/EXPORT_dashboard.py
+.venv/bin/python tools/run_notebook.py "notebook/<notebook>.ipynb" --append notebook/cells/MODEL_2c_provincial.py notebook/cells/MODEL_8_grievance_signals.py notebook/cells/MODEL_1G_week_ahead.py notebook/cells/EXPORT_dashboard.py
 ```
 Only the variable names in `CONTRACT.md` need to stay stable.
 

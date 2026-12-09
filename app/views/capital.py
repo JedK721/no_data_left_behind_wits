@@ -37,6 +37,22 @@ kpi_row([
     kpi_card("If it is worse than that", f"R{tvar:,.0f}m", "average of the worst 1 in 200 years", help="Tail value at risk (TVaR 99.5%)."),
 ])
 
+# ---------- present capital as a range (the notebook's Model 1e advice) ----------
+if art.has("actuarial_sensitivity"):
+    sens = art.table("actuarial_sensitivity")
+    var_col = next(c for c in sens.columns if c.startswith("1-in-200"))
+    low_cap, high_cap = sens[var_col].min(), sens[var_col].max()
+    above = None
+    if art.has("actuarial_backtest"):
+        bt = art.table("actuarial_backtest")
+        if {"observed loss (R m)", "predicted mean (R m)"} <= set(bt.columns):
+            above = (bt["observed loss (R m)"] / bt["predicted mean (R m)"]).mean() - 1
+    st.markdown(f'<div class="card flag"><div class="body"><b>Hold capital for a 1-in-200 year of R{low_cap / 1000:,.1f}bn to '
+                f'R{high_cap / 1000:,.1f}bn, not one number.</b></div><div class="meta">The bad year depends on how much weight the few real '
+                f'large damage episodes get (Model 1e). Tested on 2024 and 2025, years the model never saw: both landed inside its range'
+                + (f", but actual losses ran about {above:.0%} above its central prediction" if above is not None and above > 0 else "")
+                + ". Re-check it every year as new claims come in.</div></div>", unsafe_allow_html=True)
+
 with st.container(border=True, key="panel_capital"):
     panel_heading(":material/stacked_bar_chart:", "20,000 possible next years",
                   "Each bar: how many simulated years had a total insured loss in that range. The red line is the capital to hold.")

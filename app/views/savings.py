@@ -44,6 +44,35 @@ cards.append(kpi_card("Best single action", PLAIN.get(best_single, best_single),
                       help="The largest saving from one action on its own."))
 kpi_row(cards)
 
+def rand(value: float) -> str:
+    return f"−R{abs(value):,.0f}m" if value < 0 else f"R{value:,.0f}m"
+
+
+# ---------- who does what (the notebook's Part 5, "Sasria Verdict"; rand figures from Model 1a's export) ----------
+WHO = [("Universities + SRCs", "Mediate every grievance before it becomes a protest", "Mediate every grievance before a protest"),
+       ("University management", "Engage students early on every grievance", "Engage every grievance before a protest"),
+       ("Universities + DHET", "Close repeat grievances instead of re-opening them", "Resolve repeat grievances (all 'New')"),
+       ("NSFAS + DHET", "Keep funding delays short, especially before registration", "Cut funding delays to 'Short' everywhere")]
+with st.container(border=True, key="panel_who"):
+    panel_heading(":material/groups:", "Who does what", "Ranked by what each action saves per year nationally (Model 1a, 2025 rand).")
+    rows = []
+    for rank, (who, action, scenario) in enumerate(WHO, start=1):
+        if scenario in saving.index:
+            sure = "" if low is None else ("clear" if low[scenario] > 0 else "less certain")
+            rows.append({"rank": rank, "who": who, "action": action, "saving": saving[scenario],
+                         "range": f"{rand(low[scenario])} to {rand(high[scenario])}" if low is not None else "", "how sure": sure})
+    rows.append({"rank": len(rows) + 1, "who": "Sasria", "action": "Time engagement with the next-wave alert; reward early engagement",
+                 "saving": float("nan"), "range": "see Next wave, Pricing", "how sure": ""})
+    st.dataframe(rows, hide_index=True, width="stretch", column_config={
+        "rank": st.column_config.NumberColumn("#", width="small"), "who": st.column_config.TextColumn("Who", width="medium"),
+        "action": st.column_config.TextColumn("Action", width="large"),
+        "saving": st.column_config.NumberColumn("Saving a year", format="R%.0fm"),
+        "range": st.column_config.TextColumn("Likely range (95%)"),
+        "how sure": st.column_config.TextColumn("How sure", help="Less certain: the 95% range includes zero.")})
+    if "No engagement anywhere" in saving.index:
+        st.caption(f"Stopping engagement is costly: with no engagement anywhere, losses would be about R{-saving['No engagement anywhere']:,.0f}m "
+                   "a year higher.")
+
 # ---------- the bars ----------
 with st.container(border=True, key="panel_savings"):
     panel_heading(":material/savings:", "Rand saved per year, by action",

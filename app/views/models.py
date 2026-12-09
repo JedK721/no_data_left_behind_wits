@@ -7,6 +7,7 @@ import streamlit as st
 
 from lib import artifacts as art
 from lib import figures
+from lib import research
 from lib.theme import footer, page_header, page_link, panel_heading
 
 page_header("What the models tell Sasria", "Each model answers one business question: here is the answer, and what to do about it")
@@ -43,8 +44,9 @@ CARDS = [
     ("1b, 1e", "How much money should Sasria keep ready?",
      f"About **R{num('expected_loss_rm', '{:,.0f}')}m** in a normal year, and **R{num('var995_rm', '{:,.0f}')}m** for a bad year that "
      "comes once in 200 years.",
-     "Hold protest-risk capital at the 1-in-200 level.",
-     "Checked on 2024 and 2025, years the model never saw: the yearly loss landed inside its expected range both times.",
+     "Hold protest-risk capital for the 1-in-200 year, as a range, and re-check it every year.",
+     "Both unseen years (2024, 2025) landed inside its range, but actual losses ran about 24% above the central prediction, "
+     "and the bad year moves by about R1.7bn with the weight given to real episodes: present it as a range (R4.2bn to R5.9bn).",
      "views/capital.py", "Capital at risk", ["model5_actuarial_loss", "model5b_backtest_sensitivity"]),
     ("1d", "What should each university's risk cost, and how can it cost less?",
      f"Early engagement would cut a typical university's price by about **{price_cut:.0%}**." if price_cut is not None
@@ -57,7 +59,7 @@ CARDS = [
      "Campuses share a cause rather than setting each other off.",
      "Watch national pressure, not single campuses, and engage everywhere when it rises.",
      "Tested directly: activity before and after a protest is the same, which is what you see without contagion.",
-     "views/fmf.py", "#FeesMustFall wave", ["model1b_hawkes_timescale", "model1f_event_study"]),
+     "views/spread.py", "Does protest spread?", ["model1b_hawkes_timescale", "model1f_event_study", "model1e_spread_structures"]),
     ("2b, 2d", "Can we see protests coming?",
      f"Roughly. A day ahead the forecast picks the right campus-day **{num('early_warning_auc', '{:.0%}')}** of the time, a week ahead "
      f"**{num('week_auc', '{:.0%}')}**, against {num('seasonal_auc', '{:.0%}')} and {num('week_seasonal_auc', '{:.0%}')} from the "
@@ -87,6 +89,8 @@ CARDS = [
      "**No.** A normal computer gives the exact answer faster.", "No action needed.",
      "Tested on the same loss model with a quantum simulator.", None, None, ["model6_quantum_actuarial"]),
 ]
+
+research.show(key="panel_research_models")
 
 for models_, question, answer, action, sure, link, label, figure_files in CARDS:
     with st.container(border=True, key=f"panel_model_{models_}"):

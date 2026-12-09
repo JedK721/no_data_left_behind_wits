@@ -13,11 +13,13 @@ import streamlit as st
 
 from lib import artifacts as art
 from lib import sa_map
+from lib import research
 from lib.theme import HEAT_RAMP, INK, REFERENCE_GREY, SERIES_GREEN, SERIES_RED, footer, kpi_card, kpi_row, page_header, panel_heading
 
 page_header("Next wave", "Is a national protest wave building, where will protests come in the next 7 days, and who should be engaged first")
 art.contract_warning()
 info = art.manifest()
+research.show(compact=True, key="panel_research_strip")
 
 if not art.has("hawkes_daily", "universities"):
     art.pending("Protest Watch map", "hawkes_daily (Model 2b)")
