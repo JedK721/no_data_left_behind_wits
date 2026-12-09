@@ -116,6 +116,11 @@ def block_week_ahead():
     save_frame(week_ahead_table, "week_ahead_scores")
     save_frame(week_calibration, "week_calibration")
     save_frame(pd.DataFrame({"university_id": UNIVERSITIES, "destructive_share": destructive_share}), "university_destructive_share", index=False)
+    if "wave_alert_table" in globals():                                   # next-wave alert (Model 2d)
+        save_frame(wave_alert_table, "wave_alert_scores")
+        save_frame(pd.DataFrame([{"start": days[a], "end": days[b]} for a, b in wave_episodes]), "wave_episodes", index=False)
+        headline.update(wave_level=float(wave_level), wave_alert_level=float(wave_alert_level),
+                        seasonal_alert_level=float(seasonal_alert_level), wave_share=float(WAVE_SHARE))
     headline.update(week_auc=float(week_ahead_table.loc["AUC: any protest in the next 7 days", "Hawkes, size-aware (main model)"]),
                     week_seasonal_auc=float(week_ahead_table.loc["AUC: any protest in the next 7 days", "Seasonal only (Poisson)"]),
                     week_calibration_gap=float((week_calibration["predicted"] - week_calibration["observed"]).abs().max()))

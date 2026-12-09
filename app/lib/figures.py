@@ -32,6 +32,11 @@ MODEL_FIGURES = [
            "{week_seasonal_auc_100}), and it follows surges the season-only forecast misses. Its 'chance of a protest' is within "
            "{week_calibration_gap:.0%} of how often protests really happened.",
            "Left: dots near the dotted line mean the stated chance can be taken at face value.", "Simulated data", "Model 2d"),
+    Figure("model1g_wave_alert", "When do protests come?", "The next-wave alert",
+           "Every wave in the replay came in registration season. The alert caught all of them; it is more accurate than the "
+           "calendar about which weeks are busy, while the calendar alone warns a few days earlier.",
+           "Gold bands: the waves. Dotted line: the alert level.",
+           "", "Model 2d"),
     Figure("model1e_spread_structures", "Does protest spread?", "Hot periods are national",
            "University size matters. Distance, province and prestige do not: nearby campuses are no more linked than distant ones.",
            "Only the size-aware bar stands clearly above the rest.", "Simulated data", "Model 2a"),

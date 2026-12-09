@@ -46,7 +46,7 @@ STAGES = [
         ("University management", "Acknowledge every collective grievance, and treat repeat reports as the warning sign.",
          f"Flagged grievances (mostly repeat reports) were followed by a protest {number(h.get('signal_precision'), '{:.0%}')} of the time, "
          f"against {number(signals_base, '{:.0%}')} for any grievance. The wording alone predicts nothing.", "Model 2e"),
-        ("Sasria", "Watch the national protest pressure on the Early-warning watchlist.",
+        ("Sasria", "Watch the next-wave alert on the Next wave tab.",
          f"Protests come in national hot periods of about {number(h.get('hot_period_days'), '{:.0f}')} days; a shared cause, not contagion.",
          "Model 2a, 1F"),
     ]),
@@ -98,5 +98,5 @@ links = st.columns(4)
 page_link(links[0], "views/savings.py", "Savings by action", ":material/savings:", "What each action is worth per year (Model 1a)")
 page_link(links[1], "views/capital.py", "Capital at risk", ":material/account_balance:", "The 1-in-200 year (Model 1b)")
 page_link(links[2], "views/pricing.py", "Pricing for Sasria", ":material/sell:", "Price now vs with early engagement (Model 1d)")
-page_link(links[3], "views/watch.py", "Early-warning watchlist", ":material/notifications_active:", "Who to engage this week")
+page_link(links[3], "views/watch.py", "Next wave", ":material/tsunami:", "Who to engage this week")
 footer(info["disclaimer"])

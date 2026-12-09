@@ -92,3 +92,64 @@ fig.text(0.01, -0.03, "Forecast made from protests already seen at the start of 
 fig.tight_layout()
 fig.savefig(f"{MODEL_FIGS}/model1g_week_ahead.png", dpi=200, bbox_inches="tight")
 plt.show()
+
+# ---- Next-wave alert: is a national protest wave coming in the next 7 days? ----
+# A "wave week" is a 7-day window among the busiest 20% of the test period (what actually happened).
+# The alert fires when the national 7-day forecast is among its own highest 20% (set from the forecasts alone, no outcomes).
+# Compared with the same rule on the seasonal-only forecast: does the hot-period model see waves earlier or more reliably?
+WAVE_SHARE = 0.20
+national_forecast = week_forecast.sum(axis=1)
+national_seasonal = week_seasonal.sum(axis=1)
+national_observed = week_observed.sum(axis=1)
+wave_level = float(np.quantile(national_observed, 1 - WAVE_SHARE))
+is_wave = national_observed >= wave_level
+
+def wave_runs(flags):
+    """(start, end) index pairs of consecutive True days."""
+    runs, start = [], None
+    for i, flag in enumerate(flags):
+        if flag and start is None:
+            start = i
+        if not flag and start is not None:
+            runs.append((start, i - 1)); start = None
+    if start is not None:
+        runs.append((start, len(flags) - 1))
+    return runs
+
+wave_episodes = [(a, b) for a, b in wave_runs(is_wave) if b - a + 1 >= 3]          # ignore one- or two-day blips
+
+def wave_alert_scores(forecast):
+    level = float(np.quantile(forecast, 1 - WAVE_SHARE))
+    alert = forecast[:full] >= level
+    leads = []
+    for start, end in wave_episodes:
+        window = np.where(alert[max(0, start - 21):end + 1])[0]
+        leads.append(start - (max(0, start - 21) + window[0]) if len(window) else np.nan)   # days the first alert came before the wave
+    leads = np.array(leads, dtype=float)
+    return level, alert, {
+        "AUC: busy week ahead": roc_auc_score(is_wave, forecast[:full]),
+        "alerts that came true": (alert & is_wave).sum() / max(alert.sum(), 1),
+        "wave days with an alert": (alert & is_wave).sum() / is_wave.sum(),
+        "waves caught": np.isfinite(leads).mean(),
+        "waves caught before they began": (leads > 0).mean(),
+        "median days of warning (caught waves)": float(np.nanmedian(leads)) if np.isfinite(leads).any() else np.nan,
+    }
+
+wave_alert_level, wave_alert, hawkes_wave = wave_alert_scores(national_forecast)
+seasonal_alert_level, seasonal_alert, seasonal_wave = wave_alert_scores(national_seasonal)
+wave_alert_table = pd.DataFrame({"Seasonal only (Poisson)": seasonal_wave, "Hawkes, size-aware (main model)": hawkes_wave})
+print(f"\nNext-wave alert: {len(wave_episodes)} waves in the test period (7-day windows with {wave_level:.0f}+ protests nationally)")
+print(wave_alert_table.round(3).to_string())
+
+fig, ax = plt.subplots(figsize=(13, 3.8))
+for start, end in wave_episodes:
+    ax.axvspan(week_index[start], week_index[end], color="#FDE9B0", zorder=0)
+ax.plot(week_index, national_observed, color=GREY, linewidth=1, label="Protests in the next 7 days (observed)")
+ax.plot(week_index, national_forecast[:full], color=RED, linewidth=1.6, label="Hawkes 7-day forecast")
+ax.axhline(wave_alert_level, color=RED, linestyle=":", linewidth=1, label="alert level")
+ax.set(title="Next-wave alert: the 7-day forecast against the waves that happened (shaded)", ylabel="protests, next 7 days")
+ax.legend(frameon=False, fontsize=9, loc="upper left")
+fig.text(0.01, -0.04, f"Wave = 7-day window among the busiest {WAVE_SHARE:.0%} of the test period. Alert = forecast among its own highest {WAVE_SHARE:.0%}.", fontsize=8)
+fig.tight_layout()
+fig.savefig(f"{MODEL_FIGS}/model1g_wave_alert.png", dpi=200, bbox_inches="tight")
+plt.show()

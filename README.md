@@ -11,13 +11,14 @@ every action. Alerts are a reason to talk sooner, never for pre-emptive security
 ## Pages (menu order; What if? is last on purpose)
 | Page | What it shows | Notebook |
 |---|---|---|
-| **#FeesMustFall wave** (opening tab) | Real protests Oct 2015 – Nov 2016, one lane per university, national triggers, hot periods shaded | Figure 4, Model 2a |
+| **Next wave** (opening tab) | Next-wave alert (national 7-day forecast vs alert level, tested on the unseen period), clickable map (tomorrow / next 7 days), who to engage first, warning messages, replay | Models 2b, 2d, 2e |
+| **#FeesMustFall wave** | Real protests Oct 2015 – Nov 2016, one lane per university, national triggers, hot periods shaded | Figure 4, Model 2a |
 | **Savings by action** | Rand saved per year by each action before a protest, with 95% ranges | Model 1a |
 | **Capital at risk** | 20,000 simulated years of insured loss, with the normal year, 1-in-20 and 1-in-200 marked | Model 1b, 1e |
 | **Pricing for Sasria** | Each university's price today vs with early engagement; the premium-credit action | Model 1d |
 | **Data & Power BI** | Sources, Power BI starter pack and guide, embedded report | — |
 | Findings → Does protest spread?, Why protests turn destructive, Damage and recovery, Universities, Models (what the models tell Sasria), Data story | | 2a–2c, 3a–3b, 4, Figures 1–12 |
-| Act → Early-warning watchlist, Stakeholder playbook, What a protest costs, What if? | | 2b, 2d, 2e, 1a, 1b |
+| Act → Stakeholder playbook, What a protest costs, What if? | | 2b, 2d, 2e, 1a, 1b |
 
 Model numbers follow the notebook from v9 (Copy_of_Challenge2_final (3)): 1a–1e Sasria money, 2a–2c timing and contagion,
 3a–3b escalation, 4 university losses, 5 summary. Added for the dashboard: 2d (one week ahead), 2e (grievance warnings).

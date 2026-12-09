@@ -131,7 +131,7 @@ with right, st.container(border=True, key="panel_meaning"):
                  f"period at about **{hot_days:.0f} days**.")
     lines.append("Model 2c tested whether one protest sets off the next: it found **no contagion**. Campuses share a cause "
                  "(fees, funding), so they move together.")
-    lines.append("For Sasria this means watching the **national** pressure, not single campuses: see the Early-warning watchlist under Act.")
+    lines.append("For Sasria this means watching the **national** pressure, not single campuses: see the Next wave tab.")
     st.markdown("\n".join(f"- {line}" for line in lines))
 st.caption("Real data: the team's episode log and dated national events (notebook Figure 4). Episode dates can be imprecise; "
            "hollow dots mark episodes known only from their first reported damage date.")

@@ -64,13 +64,13 @@ CARDS = [
      "calendar alone.",
      "Use the weekly watchlist to time engagement, especially when protests are building.",
      "A little better than the calendar on its own, and much better at the size of a surge.",
-     "views/watch.py", "Early-warning watchlist", ["model1d_hawkes_early_warning", "model1g_week_ahead"]),
+     "views/watch.py", "Next wave", ["model1d_hawkes_early_warning", "model1g_week_ahead", "model1g_wave_alert"]),
     ("2e", "Do student complaints warn of protests?",
      f"Repeat complaints do: **{num('signal_precision', '{:.0%}')}** of flagged complaints were followed by a protest within "
      f"{num('signal_window_days', '{:.0f}', '30')} days. The wording of a complaint tells us nothing.",
      "Treat a grievance reported again and again as the warning sign, and act on it.",
      "Clear for repeat reports; reading the text was no better than guessing.",
-     "views/watch.py", "Early-warning watchlist", ["model8_grievance_signals"]),
+     "views/watch.py", "Next wave", ["model8_grievance_signals"]),
     ("3a–3b", "Which protests turn destructive, and why?",
      (f"Engaging students before a protest lowers the chance of damage by about **{engagement:.0f} percentage points**. "
       if engagement is not None else "") + "What the protest is about, and its size, matter little.",

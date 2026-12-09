@@ -25,7 +25,7 @@ st.markdown("""
 | Province and municipal boundaries (Municipal Demarcation Board via HDX and geoBoundaries, CC BY IGO) | Real (map shapes only) | Map |
 
 #### What the dashboard will not do
-- Show data as live: the data ends in March 2026, so the Early-warning watchlist (under Act) is a **replay** of the period no model was trained on.
+- Show data as live: the data ends in March 2026, so the Next wave tab is a **replay** of the period no model was trained on.
 - Draw protest "spreading" between campuses: our contagion test (Model 2c) found none.
 - Show a number it did not read from the notebook's exported outputs.
 """)

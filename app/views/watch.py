@@ -13,9 +13,9 @@ import streamlit as st
 
 from lib import artifacts as art
 from lib import sa_map
-from lib.theme import HEAT_RAMP, INK, REFERENCE_GREY, SERIES_GREEN, footer, kpi_card, kpi_row, page_header, panel_heading
+from lib.theme import HEAT_RAMP, INK, REFERENCE_GREY, SERIES_GREEN, SERIES_RED, footer, kpi_card, kpi_row, page_header, panel_heading
 
-page_header("Early-warning watchlist", "Who needs attention tomorrow and in the next 7 days, and what to do first")
+page_header("Next wave", "Is a national protest wave building, where will protests come in the next 7 days, and who should be engaged first")
 art.contract_warning()
 info = art.manifest()
 
@@ -32,7 +32,9 @@ days = pd.DatetimeIndex(sorted(daily["date"].unique()))
 first_day, last_day = days.min().date(), days.max().date()
 window_days = int(art.headline("signal_window_days", 30))
 ALL_PROVINCES, ALL_UNIVERSITIES = "All provinces", "All universities"
-EXPECTED, VS_NORMAL = "Expected protests", "Compared with normal"
+EXPECTED, VS_NORMAL = "Protests", "vs normal"
+TOMORROW, NEXT_WEEK = "Tomorrow", "Next 7 days"
+weekly = art.table("hawkes_week") if art.has("hawkes_week") else pd.DataFrame()
 
 
 @st.cache_data(show_spinner=False)
@@ -51,6 +53,7 @@ st.session_state.setdefault("province", ALL_PROVINCES)
 st.session_state.setdefault("university", ALL_UNIVERSITIES)
 st.session_state.setdefault("colour_by", EXPECTED)
 st.session_state.setdefault("map_version", 0)
+st.session_state.setdefault("horizon", NEXT_WEEK if len(weekly) else TOMORROW)
 
 
 def go_to_start():
@@ -108,33 +111,44 @@ heat_threshold = series["heat"].quantile(0.8)
 
 
 # ---------- map pieces ----------
+def horizon_frame(horizon: str) -> pd.DataFrame:
+    """Forecast table for the chosen horizon, with the same two columns: expected and normal for the season."""
+    if horizon == NEXT_WEEK and len(weekly):
+        return weekly.rename(columns={"expected_week": "expected", "expected_week_seasonal": "normal"})
+    return daily.rename(columns={"expected_hawkes": "expected", "expected_seasonal": "normal"})
+
+
 @st.cache_data(show_spinner=False)
-def shading_edges(mode: str) -> np.ndarray:
-    """One fixed colour scale per mode, from every province on every day of the replay."""
-    by_day = daily.join(unis["province"], on="university_id").groupby(["date", "province"], observed=True)[
-        ["expected_hawkes", "expected_seasonal"]].sum()
-    values = by_day["expected_hawkes"] if mode == EXPECTED else by_day["expected_hawkes"] / by_day["expected_seasonal"]
+def shading_edges(mode: str, horizon: str) -> np.ndarray:
+    """One fixed colour scale per mode and horizon, from every province on every day of the replay."""
+    by_day = horizon_frame(horizon).join(unis["province"], on="university_id").groupby(["date", "province"], observed=True)[
+        ["expected", "normal"]].sum()
+    values = by_day["expected"] if mode == EXPECTED else by_day["expected"] / by_day["normal"]
     return np.quantile(values, np.linspace(0, 1, len(HEAT_RAMP) + 1)[1:-1])
 
 
-def province_values(day_frame: pd.DataFrame, mode: str) -> pd.DataFrame:
+def province_values(today: pd.Timestamp, mode: str, horizon: str) -> pd.DataFrame:
     """Per province: the value that sets its colour, and two hover lines."""
-    by_province = day_frame.join(unis["province"], on="university_id").groupby("province", observed=True)[
-        ["expected_hawkes", "expected_seasonal"]].sum()
-    ratio = by_province["expected_hawkes"] / by_province["expected_seasonal"]
-    return pd.DataFrame({"value": by_province["expected_hawkes"] if mode == EXPECTED else ratio,
-                         "line1": [f"{v:.2f} protests expected tomorrow" for v in by_province["expected_hawkes"]],
+    frame = horizon_frame(horizon)
+    by_province = frame[frame["date"] == today].join(unis["province"], on="university_id").groupby("province", observed=True)[
+        ["expected", "normal"]].sum()
+    ratio = by_province["expected"] / by_province["normal"]
+    window = "tomorrow" if horizon == TOMORROW else "in the next 7 days"
+    return pd.DataFrame({"value": by_province["expected"] if mode == EXPECTED else ratio,
+                         "line1": [f"{v:.2f} protests expected {window}" for v in by_province["expected"]],
                          "line2": [f"{r:.2f}× normal for this time of year" for r in ratio]}, index=by_province.index)
 
 
-def legend_html(edges: np.ndarray, mode: str) -> str:
+def legend_html(edges: np.ndarray, mode: str, horizon: str) -> str:
     fmt = (lambda v: f"{v:.2f}") if mode == EXPECTED else (lambda v: f"{v:.2f}×")
     bounds = [None, *edges, None]
     steps = []
     for colour, lo, hi in zip(HEAT_RAMP, bounds[:-1], bounds[1:]):
         text = f"under {fmt(hi)}" if lo is None else (f"{fmt(lo)} or more" if hi is None else f"{fmt(lo)}–{fmt(hi)}")
         steps.append(f'<span class="key"><span class="swatch" style="background:{colour}"></span>{text}</span>')
-    what = "Protests expected tomorrow in each province" if mode == EXPECTED else "Tomorrow's forecast compared with normal for the season (1.00× = normal)"
+    window = "tomorrow" if horizon == TOMORROW else "in the next 7 days"
+    what = (f"Protests expected {window} in each province" if mode == EXPECTED
+            else f"Forecast {window} compared with normal for the season (1.00× = normal)")
     markers = ('<span class="key"><span class="dot uni"></span>university</span>'
                '<span class="key"><span class="dot red"></span>protest started (faded: last 3 days)</span>'
                '<span class="key"><span class="ring"></span>warning message logged today</span>'
@@ -154,11 +168,9 @@ def message_state(row, today: pd.Timestamp) -> tuple[str, str]:
 
 
 # ---------- watchlist (the early-warning answer: who needs attention, why, what is at stake, what to do) ----------
-weekly = art.table("hawkes_week") if art.has("hawkes_week") else pd.DataFrame()
 destructive_share = (art.table("university_destructive_share").set_index("university_id")["destructive_share"]
                      if art.has("university_destructive_share") else pd.Series(dtype=float))
 cost_per_destructive = art.headline("cost_per_destructive_protest_r")
-TOMORROW, NEXT_WEEK = "Tomorrow", "Next 7 days"
 
 
 @st.cache_data(show_spinner=False)
@@ -194,51 +206,95 @@ def watchlist_rows(today: pd.Timestamp, horizon: str) -> pd.DataFrame:
                          "at stake": damaging * (cost_per_destructive or np.nan) / 1e6}, index=expected.index)
     pressure_high = rows["vs normal"] >= 1.2
     rows["action"] = np.where(rows["warnings"] > 0,
-                              [f"Engage {n} open grievance{'s' if n != 1 else ''} now" for n in rows["warnings"]],
-                              np.where((rows["level"] == "High") | pressure_high, "Talk with students and SRC", "Keep monitoring"))
+                              [f"Engage {n} grievance{'s' if n != 1 else ''} now" for n in rows["warnings"]],
+                              np.where((rows["level"] == "High") | pressure_high, "Meet students & SRC", "Keep monitoring"))
     return rows.sort_values("at stake" if cost_per_destructive else "chance", ascending=False)
 
 
-def show_watchlist(today: pd.Timestamp):
-    with st.container(border=True, key="panel_watchlist"):
-        heading, choice = st.columns([3, 1.2], vertical_alignment="center")
-        with heading:
-            panel_heading(":material/notifications_active:", f"Watchlist: who needs attention ({scope_name})",
-                          "Ranked by the insured loss at stake. Each row says why, and what to do first. Engagement, not security.")
-        horizon = choice.segmented_control("Looking ahead", [TOMORROW, NEXT_WEEK], default=NEXT_WEEK if len(weekly) else TOMORROW,
-                                           key="horizon", label_visibility="collapsed") or TOMORROW
-        if horizon == NEXT_WEEK and not len(weekly):
-            art.pending("7-day watchlist", "hawkes_week (Model 2d)")
-            horizon = TOMORROW
-        rows = watchlist_rows(today, horizon).loc[lambda r: r.index.isin(scope_ids)]
-        shown = rows if len(scope_ids) <= 7 else rows.head(8)
-        window = "tomorrow" if horizon == TOMORROW else "in the next 7 days"
-        st.dataframe(shown, hide_index=True, width="stretch", column_order=["level", "university", "name", "chance", "vs normal", "warnings", "at stake", "action"],
-                     column_config={
-                         "level": st.column_config.TextColumn("Level", help="High: among the riskiest 10% of the whole replay. Watch: the next 20%."),
-                         "university": st.column_config.TextColumn("Code", width="small"),
-                         "name": st.column_config.TextColumn("University", width="medium"),
-                         "chance": st.column_config.ProgressColumn(f"Chance of a protest {window}", format="%.0f%%", min_value=0, max_value=100,
-                                                                   help="1 − e^(−expected protests). Model 2b (tomorrow) or 1G (7 days)."),
-                         "vs normal": st.column_config.NumberColumn("vs normal for the season", format="%.2f×"),
-                         "warnings": st.column_config.NumberColumn("Open warnings", help=f"Flagged grievances from the last {window_days} days with no protest yet (Model 2e)."),
-                         "at stake": st.column_config.NumberColumn("Insured loss at stake", format="R%.1fm",
-                                                                   help="Expected protests × the university's share that turn destructive × average insured loss "
-                                                                        "of a destructive protest (Model 1a, 2025 rand)."),
-                         "action": st.column_config.TextColumn("First action", width="medium"),
-                     })
-        quality = []
-        if art.headline("early_warning_auc"):
-            quality.append(f"tomorrow: right {round(100 * art.headline('early_warning_auc'))} times in 100 "
-                           f"(season alone {round(100 * art.headline('seasonal_auc'))})")
-        if art.headline("week_auc"):
-            quality.append(f"next 7 days: right {round(100 * art.headline('week_auc'))} in 100 "
-                           f"(season alone {round(100 * art.headline('week_seasonal_auc'))})")
-        note = ("How good is this list, on days the models never saw? " + "; ".join(quality) + ". ") if quality else ""
-        if len(rows) > len(shown):
-            note += f"{len(rows) - len(shown)} more universities not shown (pick a province to see them all). "
-        st.caption(note + "Actions follow the Stakeholder playbook. An alert is a reason to talk sooner, never for pre-emptive "
-                          "security (Constitution s.17).")
+def show_watchlist(today: pd.Timestamp, horizon: str):
+    """Who to engage first: compact list beside the map, ranked by insured loss at stake."""
+    window = "tomorrow" if horizon == TOMORROW else "in the next 7 days"
+    panel_heading(":material/format_list_numbered:", "Who to engage first",
+                  f"Ranked by insured loss at stake {window}. Engagement, not security.")
+    rows = watchlist_rows(today, horizon).loc[lambda r: r.index.isin(scope_ids)]
+    shown = rows.head(10)
+    st.dataframe(shown, hide_index=True, width="stretch", height=min(390, 38 + 35 * len(shown)),
+                 column_order=["university", "level", "chance", "at stake", "action"],
+                 column_config={
+                     "university": st.column_config.TextColumn("Uni", width="small", help="University code; hover the map for the name"),
+                     "level": st.column_config.TextColumn("Level", width="small",
+                                                          help="High: among the riskiest 10% of the whole replay. Watch: the next 20%."),
+                     "chance": st.column_config.ProgressColumn("Chance", format="%.0f%%", min_value=0, max_value=100, width="small",
+                                                               help=f"Chance of at least one protest {window}."),
+                     "at stake": st.column_config.NumberColumn("At stake", format="R%.1fm", width="small",
+                                                               help="Expected protests × share that turn destructive × average insured loss of a "
+                                                                    "destructive protest (2025 rand)."),
+                     "action": st.column_config.TextColumn("First action", width="medium"),
+                 })
+    extra = f" {len(rows) - len(shown)} more not shown: pick a province to narrow the list." if len(rows) > len(shown) else ""
+    st.caption("Open warnings come first: a grievance flagged in the last "
+               f"{window_days} days with no protest yet.{extra} See Act → Stakeholder playbook for who does what.")
+
+
+@st.cache_data(show_spinner=False)
+def national_week() -> pd.DataFrame:
+    if not len(weekly):
+        return pd.DataFrame()
+    return weekly.groupby("date")[["expected_week", "expected_week_seasonal", "observed_week"]].sum(min_count=1)
+
+
+def show_wave_panel(today: pd.Timestamp):
+    """Next-wave alert: the national 7-day forecast against the alert level, with the waves that happened shaded."""
+    national = national_week()
+    with st.container(border=True, key="panel_wave"):
+        if not len(national) or art.headline("wave_alert_level") is None:
+            panel_heading(":material/tsunami:", "Next wave")
+            art.pending("Next-wave alert", "wave_alert_scores (Model 2d, notebook cell MODEL_1G_week_ahead)")
+            return
+        level, wave_level = art.headline("wave_alert_level"), art.headline("wave_level")
+        forecast = float(national.loc[today, "expected_week"])
+        normal = float(national.loc[today, "expected_week_seasonal"])
+        alert_on = forecast >= level
+        status, colour = ("Wave alert: ON", "alert") if alert_on else ("No wave expected", "calm")
+        info_col, chart_col = st.columns([1, 2.6], gap="medium")
+        with info_col:
+            panel_heading(":material/tsunami:", "Next wave", "National: all 26 universities, the next 7 days.")
+            st.markdown(f'<div class="card {colour}"><div class="body"><b>{status}</b></div>'
+                        f'<div class="meta">{forecast:,.0f} protests expected in the next 7 days, {forecast / normal:.2f}× normal for '
+                        f'the season. Alert level: {level:,.0f}.</div></div>', unsafe_allow_html=True)
+            if art.has("wave_alert_scores"):
+                scores = art.table("wave_alert_scores").set_index("index")
+                main, season = scores["Hawkes, size-aware (main model)"], scores["Seasonal only (Poisson)"]
+                n_waves = len(art.table("wave_episodes")) if art.has("wave_episodes") else None
+                caught = main["waves caught"]
+                lines = [f"Caught <b>{caught:.0%}</b> of the{f' {n_waves}' if n_waves else ''} waves in the replay; "
+                         f"<b>{main['waves caught before they began']:.0%}</b> before they began",
+                         f"<b>{main['alerts that came true']:.0%}</b> of alert days were real wave days "
+                         f"(calendar alone: {season['alerts that came true']:.0%})",
+                         f"Warning: about <b>{main['median days of warning (caught waves)']:.0f} days</b> ahead "
+                         f"(calendar alone: {season['median days of warning (caught waves)']:.0f})"]
+                st.markdown('<div class="meta" style="font-size:.88rem;line-height:1.6">How it did on days it never saw:<br>'
+                            + "<br>".join(f"· {line}" for line in lines) + "</div>", unsafe_allow_html=True)
+        with chart_col:
+            fig = go.Figure()
+            if art.has("wave_episodes"):
+                for episode in art.table("wave_episodes").itertuples():
+                    fig.add_vrect(x0=episode.start, x1=episode.end, fillcolor="#FDE9B0", opacity=0.8, line_width=0, layer="below")
+            fig.add_trace(go.Scatter(x=national.index, y=national["observed_week"], name="What happened (next 7 days)",
+                                     line=dict(color="#9C9C96", width=1)))
+            fig.add_trace(go.Scatter(x=national.index, y=national["expected_week_seasonal"], name="Normal for the season",
+                                     line=dict(color=REFERENCE_GREY, width=1.4, dash="dash")))
+            fig.add_trace(go.Scatter(x=national.index, y=national["expected_week"], name="Forecast, next 7 days",
+                                     line=dict(color=SERIES_RED, width=2)))
+            fig.add_hline(y=level, line_color=SERIES_RED, line_dash="dot", line_width=1,
+                          annotation_text="alert level", annotation_position="top left", annotation_font_color=INK)
+            fig.add_vline(x=today, line_color=INK, line_width=1.4)
+            fig.update_layout(height=300, margin=dict(t=10, b=10), hovermode="x unified", yaxis_title="protests in the next 7 days",
+                              legend=dict(y=-0.2))
+            st.plotly_chart(fig, config={"displayModeBar": False})
+            st.caption("Gold bands: the waves that happened (the busiest 20% of weeks). The black line is the replay date; press Play to "
+                       "watch the forecast move. Every wave in the replay came in registration season (January to April), so the calendar "
+                       "sees them coming; the model adds how big and how long each one gets.")
 
 
 def render():
@@ -262,11 +318,20 @@ def render():
     k = []
     k.append(kpi_card("Date", f"{today:%d %b %Y}", f"day {(today - days.min()).days + 1} of {len(days)} in the replay",
         help="The replay covers the period no model was trained on, so every forecast was made without knowing what came next."))
-    k.append(kpi_card("Protest pressure", f"{heat:.2f}×",
-        "hot period: one of the busiest 20% of days" if heat >= heat_threshold else "1.00 = normal for this time of year",
-        help=f"Tomorrow's forecast for {scope_name} divided by what is normal for the season. 1.20× means 20% busier than usual."))
-    k.append(kpi_card("Expected protests tomorrow", f"{day_view['expected_hawkes'].sum():.1f}", f"forecast for {scope_name}",
-        help="How many protests the model expected the next day, using only protests it had already seen."))
+    horizon = st.session_state.get("horizon") or (NEXT_WEEK if len(weekly) else TOMORROW)
+    level = art.headline("wave_alert_level")
+    national = national_week()
+    if level is not None and len(national):
+        on = national.loc[today, "expected_week"] >= level
+        k.append(kpi_card("Next wave", "Alert ON" if on else "No wave", "national, next 7 days",
+            help="The national 7-day forecast against the alert level (Model 2d). See the Next wave panel below."))
+    else:
+        k.append(kpi_card("Protest pressure", f"{heat:.2f}×", "1.00 = normal for this time of year",
+            help=f"Tomorrow's forecast for {scope_name} divided by what is normal for the season."))
+    frame = horizon_frame(horizon)
+    expected_now = frame[(frame["date"] == today) & frame["university_id"].isin(scope_ids)]["expected"].sum()
+    k.append(kpi_card(f"Expected protests {'tomorrow' if horizon == TOMORROW else 'next 7 days'}", f"{expected_now:.1f}",
+        f"forecast for {scope_name}", help="Made using only protests already seen (Model 2b for tomorrow, Model 2d for 7 days)."))
     n_destructive = int(started["destructive"].sum()) if len(started) else 0
     k.append(kpi_card("Protests started today", f"{len(started)}", f"{n_destructive} destructive" if len(started) else "none recorded",
         help="Protests that actually began on this date (red dots on the map)."))
@@ -282,29 +347,35 @@ def render():
         k.append(kpi_card("Warnings that came true", "—", "waiting for the notebook (Model 2e)"))
 
     kpi_row(k)
-    show_watchlist(today)
+    show_wave_panel(today)
 
-    left, right = st.columns([1.75, 1], gap="medium")
+    left, right = st.columns([1.45, 1], gap="medium")
     # ---------- map (adapted from the majorities-at-risk dashboard) ----------
     with left, st.container(border=True, key="panel_map"):
-        panel_heading(":material/map:", "Where protests are expected tomorrow",
+        panel_heading(":material/map:", "Where protests are expected",
                       f"Showing {scope_name}. Darker provinces: more protests expected." if mode_now() == EXPECTED
                       else f"Showing {scope_name}. Darker provinces: busier than normal for the season.")
-        controls = st.columns([2.2, 1], vertical_alignment="center")
-        mode = controls[0].segmented_control("Colour provinces by", [EXPECTED, VS_NORMAL], key="colour_by",
+        controls = st.columns(2, vertical_alignment="center")
+        horizon = controls[0].segmented_control("Looking ahead", [TOMORROW, NEXT_WEEK], key="horizon",
+                                                label_visibility="collapsed") or (NEXT_WEEK if len(weekly) else TOMORROW)
+        if horizon == NEXT_WEEK and not len(weekly):
+            horizon = TOMORROW
+        mode = controls[1].segmented_control("Colour provinces by", [EXPECTED, VS_NORMAL], key="colour_by",
                                              label_visibility="collapsed") or EXPECTED
-        if focus_province and controls[1].button("Show all of South Africa", icon=":material/zoom_out_map:", width="stretch"):
+        if focus_province and st.button("Show all of South Africa", icon=":material/zoom_out_map:"):
             st.session_state.map_pick = {"all": True}          # applied at the top of the page, like a map click
             st.session_state.map_version += 1
             st.rerun()                                         # the whole page, so the dropdowns follow
-        edges = shading_edges(mode)
-        st.markdown(legend_html(edges, mode), unsafe_allow_html=True)
+        edges = shading_edges(mode, horizon)
+        st.markdown(legend_html(edges, mode, horizon), unsafe_allow_html=True)
 
-        points = day_frame.join(unis, on="university_id").rename(columns={"lon_approx": "lon", "lat_approx": "lat"})
-        points["hover"] = [f"<b>{name} ({uid})</b><br>{h:.2f} protests expected tomorrow<br>{h / s:.2f}× normal for this time of year"
+        forecast_today = horizon_frame(horizon)
+        points = (forecast_today[forecast_today["date"] == today].join(unis, on="university_id")
+                  .rename(columns={"lon_approx": "lon", "lat_approx": "lat"}))
+        window = "tomorrow" if horizon == TOMORROW else "in the next 7 days"
+        points["hover"] = [f"<b>{name} ({uid})</b><br>{h:.2f} protests expected {window}<br>{h / s:.2f}× normal for this time of year"
                            f"<br><span style='font-size:11px'>click to select this university</span>"
-                           for name, uid, h, s in zip(points["name"], points["university_id"], points["expected_hawkes"],
-                                                      points["expected_seasonal"])]
+                           for name, uid, h, s in zip(points["name"], points["university_id"], points["expected"], points["normal"])]
         rings = pd.DataFrame(columns=["university_id", "lon", "lat", "hover"])
         if len(flagged_today):
             rings = (flagged_today.groupby("university_id").size().rename("n").reset_index().join(unis, on="university_id")
@@ -324,7 +395,7 @@ def render():
             pins["hover"] = [f"<b>{n} protest{'s' if n != 1 else ''} at {name}</b><br>started {d:%d %b}{' (today)' if a == 0 else ''}"
                              f"<br>{int(x)} destructive" for n, name, d, a, x in
                              zip(pins["n"], pins["name"], pins["event_start_date"], pins["age"], pins["destructive"])]
-        fig = sa_map.figure(province_values(day_frame, mode), edges, focus_province, points, rings, pins,
+        fig = sa_map.figure(province_values(today, mode, horizon), edges, focus_province, points, rings, pins,
                             university if university != ALL_UNIVERSITIES else None)
         event = st.plotly_chart(fig, on_select="rerun", selection_mode="points", key=f"watch_map_{st.session_state.map_version}",
                                 config={"displayModeBar": False, "scrollZoom": False})
@@ -337,7 +408,10 @@ def render():
                    "Hover for the numbers. Universities are placed at their main campus.")
 
     # ---------- feed ----------
-    with right, st.container(border=True, key="panel_feed"):
+    with right, st.container(border=True, key="panel_watchlist"):
+        show_watchlist(today, horizon)
+
+    with st.container(border=True, key="panel_feed"):
         panel_heading(":material/campaign:", "Early-warning messages",
                       f"Student grievance reports, scored on the day they were logged. A warning means the model "
                       f"thinks a protest may follow within {window_days} days.")
@@ -352,59 +426,49 @@ def render():
                     unsafe_allow_html=True, help=f"'Right {signal_score} times in 100': shown one message that was followed by a "
                     f"protest and one that wasn't, the model ranks the right one higher {signal_score} times in 100. "
                     f"Model: {art.headline('signal_model', '')} (AUC {art.headline('signal_auc', 0):.3f}).")
-        for row in started.head(3).itertuples():
-            warn = sig_scope[(sig_scope["protest_event_id"] == row.event_id) & (sig_scope["date_reported"] < today)]
-            if len(warn) and warn["flagged"].any():
-                first = warn[warn["flagged"]].iloc[0]
-                note = f"Warned <b>{(today - first['date_reported']).days} days earlier</b> by a {first['reporting_channel']} message"
-                st.toast(f"Protest at {row.university_id}: warned {(today - first['date_reported']).days} days ago", icon=":material/campaign:")
-            elif len(warn):
-                note = (f"Its grievance was logged {(today - warn.iloc[0]['date_reported']).days} days earlier "
-                        f"but was not flagged (risk score {warn.iloc[0]['risk']:.0%})")
-            else:
-                note = "Its grievance was logged before the replay began, so the model never scored it"
-            risk = f" · chance of damage (model): {row.escalation_risk:.0%}" if hasattr(row, "escalation_risk") else ""
-            outcome = "turned destructive" if row.destructive == 1 else "stayed peaceful"
-            st.markdown(f'<div class="card alert"><div class="meta"><span class="dot red"></span>Protest started · '
-                        f'{row.university_id} · {row.primary_grievance}</div><div class="body">{note}</div>'
-                        f'<div class="meta">{row.event_type}{risk} · outcome: {outcome}</div></div>', unsafe_allow_html=True)
-        if len(started) > 3:
-            st.caption(f"…and {len(started) - 3} more protests started today")
+        protest_col, warning_col = st.columns(2, gap="medium")
+        with protest_col:
+            for row in started.head(3).itertuples():
+                warn = sig_scope[(sig_scope["protest_event_id"] == row.event_id) & (sig_scope["date_reported"] < today)]
+                if len(warn) and warn["flagged"].any():
+                    first = warn[warn["flagged"]].iloc[0]
+                    note = f"Warned <b>{(today - first['date_reported']).days} days earlier</b> by a {first['reporting_channel']} message"
+                    st.toast(f"Protest at {row.university_id}: warned {(today - first['date_reported']).days} days ago", icon=":material/campaign:")
+                elif len(warn):
+                    note = (f"Its grievance was logged {(today - warn.iloc[0]['date_reported']).days} days earlier "
+                            f"but was not flagged (risk score {warn.iloc[0]['risk']:.0%})")
+                else:
+                    note = "Its grievance was logged before the replay began, so the model never scored it"
+                risk = f" · chance of damage (model): {row.escalation_risk:.0%}" if hasattr(row, "escalation_risk") else ""
+                outcome = "turned destructive" if row.destructive == 1 else "stayed peaceful"
+                st.markdown(f'<div class="card alert"><div class="meta"><span class="dot red"></span>Protest started · '
+                            f'{row.university_id} · {row.primary_grievance}</div><div class="body">{note}</div>'
+                            f'<div class="meta">{row.event_type}{risk} · outcome: {outcome}</div></div>', unsafe_allow_html=True)
+            if not len(started):
+                st.markdown('<div class="card calm"><div class="meta">No protest started on this day.</div></div>', unsafe_allow_html=True)
+            if len(started) > 3:
+                st.caption(f"…and {len(started) - 3} more protests started today")
 
-        shown = flagged_today.sort_values("risk", ascending=False).head(2)
-        if not len(shown):
-            st.markdown(f'<div class="card calm"><div class="meta">No warning today '
-                        f'({len(sig_today):,} grievance{"s" if len(sig_today) != 1 else ""} logged).</div></div>', unsafe_allow_html=True)
-        for row in shown.to_dict("records"):
-            chip_class, state = message_state(row, today)
-            st.markdown(f'<div class="card flag"><div class="meta"><span class="ring"></span>Warning · {row["reporting_channel"]} · '
-                        f'{row["university_id"]} · {row["campus_name"]}</div>'
-                        f'<div class="body">“{row["grievance_description"]}”</div>'
-                        f'<div class="chips"><span class="chip gold">protest risk {row["risk"]:.0%}</span><span class="chip">{row["category"]}</span>'
-                        f'<span class="chip">{int(row["previous_reports_count"])} earlier reports</span></div>'
-                        f'<div class="chips"><span class="chip {chip_class}">{state}</span></div></div>', unsafe_allow_html=True)
-        if len(flagged_today) > 2:
-            st.caption(f"…and {len(flagged_today) - 2} more warnings today")
+        with warning_col:
+            shown = flagged_today.sort_values("risk", ascending=False).head(2)
+            if not len(shown):
+                st.markdown(f'<div class="card calm"><div class="meta">No warning today '
+                            f'({len(sig_today):,} grievance{"s" if len(sig_today) != 1 else ""} logged).</div></div>', unsafe_allow_html=True)
+            for row in shown.to_dict("records"):
+                chip_class, state = message_state(row, today)
+                st.markdown(f'<div class="card flag"><div class="meta"><span class="ring"></span>Warning · {row["reporting_channel"]} · '
+                            f'{row["university_id"]} · {row["campus_name"]}</div>'
+                            f'<div class="body">“{row["grievance_description"]}”</div>'
+                            f'<div class="chips"><span class="chip gold">protest risk {row["risk"]:.0%}</span><span class="chip">{row["category"]}</span>'
+                            f'<span class="chip">{int(row["previous_reports_count"])} earlier reports</span></div>'
+                            f'<div class="chips"><span class="chip {chip_class}">{state}</span></div></div>', unsafe_allow_html=True)
+            if len(flagged_today) > 2:
+                st.caption(f"…and {len(flagged_today) - 2} more warnings today")
         open_alerts = sig_scope[sig_scope["flagged"] & (sig_scope["date_reported"] < today)
                                 & (sig_scope["date_reported"] > today - pd.Timedelta(days=window_days))]
         came_true = open_alerts[(open_alerts["protest_within_window"] == 1) & (open_alerts["protest_start"] <= today)]
         st.caption(f"Last {window_days} days: {len(open_alerts):,} warnings, {len(came_true):,} already followed by a protest. "
                    "Messages are grievance records from Sasria's data; the location is the campus they came from.")
-
-    # ---------- forecast vs what happened ----------
-    with st.container(border=True, key="panel_trend"):
-        panel_heading(":material/show_chart:", f"Protests per day in {scope_name}: forecast vs what happened",
-                      "Green: the model's forecast, made the day before. Grey dashes: normal for the season. "
-                      "Pink bars: protests that actually started. The black line marks the replay date.")
-        fig = go.Figure()
-        fig.add_trace(go.Bar(x=series.index, y=series["observed"], name="Protests that day", marker_color="rgba(229,57,46,0.30)"))
-        fig.add_trace(go.Scatter(x=series.index, y=series["expected_seasonal"], name="Normal for the season",
-                                 line=dict(color=REFERENCE_GREY, width=1.5, dash="dash")))
-        fig.add_trace(go.Scatter(x=series.index, y=series["expected_hawkes"], name="Model's forecast (made the day before)",
-                                 line=dict(color=SERIES_GREEN, width=2)))
-        fig.add_vline(x=today, line_color=INK, line_width=1.2)
-        fig.update_layout(height=280, hovermode="x unified", bargap=0, margin=dict(t=10, b=10), yaxis_title="protests per day")
-        st.plotly_chart(fig, config={"displayModeBar": False})
 
 
 def mode_now() -> str:
