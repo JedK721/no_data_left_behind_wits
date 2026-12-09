@@ -24,14 +24,15 @@ PREFIX_TO_PROVINCE = {"EC": "Eastern Cape", "FS": "Free State", "GT": "Gauteng",
                       "MP": "Mpumalanga", "NW": "North West", "NC": "Northern Cape", "WC": "Western Cape",
                       "BUF": "Eastern Cape", "NMA": "Eastern Cape", "CPT": "Western Cape", "EKU": "Gauteng", "JHB": "Gauteng",
                       "TSH": "Gauteng", "ETH": "KwaZulu-Natal", "MAN": "Free State"}
-# Province names placed inside each province, clear of every university and warning ring (worked out from the shapes).
+# Province names as close to each province's centre as they can be while clear of every university, warning ring and
+# other name (worked out by tools/place_labels.py).
 # (lon, lat, font size). Gauteng is too small: its name sits outside with a pointer line.
-LABELS = {"Limpopo": (28.21, -24.06, 13), "North West": (25.18, -26.42, 13), "Free State": (27.55, -27.9, 13),
-          "Northern Cape": (22.0, -29.53, 13), "Western Cape": (21.31, -33.59, 13), "Eastern Cape": (26.49, -31.78, 13),
-          "KwaZulu-Natal": (31.07, -28.08, 11), "Mpumalanga": (30.26, -27.35, 11)}
+LABELS = {"Northern Cape": (21.40, -29.49, 13), "Eastern Cape": (26.44, -32.10, 13), "Western Cape": (20.62, -33.03, 13),
+          "Free State": (26.86, -28.38, 13), "North West": (25.52, -25.95, 13), "Limpopo": (28.97, -23.13, 13),
+          "KwaZulu-Natal": (30.88, -28.15, 11), "Mpumalanga": (30.06, -26.19, 11)}
 GAUTENG_LABEL = (26.15, -24.35)
 GAUTENG_POINTER = ([26.25, 27.55], [-24.45, -25.6])
-NEIGHBOURS = {"Lesotho": (28.25, -29.55), "Eswatini": (31.47, -26.52)}
+NEIGHBOURS = {"Lesotho": (28.25, -29.55), "Eswatini": (31.5, -26.85)}
 NEIGHBOUR_BORDER = "#77776F"            # borders of the provinces around the chosen one
 NEIGHBOUR_LAND = "#EEEAE0"              # Lesotho
 SHADOW = "rgba(11, 61, 46, 0.30)"       # notebook green, see-through
