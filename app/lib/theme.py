@@ -37,8 +37,8 @@ pio.templates["dirisa"] = go.layout.Template(
         yaxis=dict(gridcolor="#ECEAE3", zeroline=False, linecolor="rgba(0,0,0,0)"),
         hoverlabel=dict(bgcolor="white", bordercolor="#D9D7CF", font=dict(color=INK)),
         legend=dict(orientation="h", yanchor="top", y=-0.22, x=0, bgcolor="rgba(0,0,0,0)"),
-        margin=dict(l=10, r=10, t=48, b=10),
-        title=dict(font=dict(size=15)),
+        margin=dict(l=10, r=10, t=58, b=10),
+        title=dict(font=dict(size=17)),
     )
 )
 pio.templates.default = "plotly_white+dirisa"
@@ -46,15 +46,16 @@ pio.templates.default = "plotly_white+dirisa"
 CSS = f"""
 <style>
 .block-container {{ padding-top: 3.2rem; padding-bottom: 2rem; max-width: 1500px; }}
-.brand-bar {{ background:{SASRIA_BLACK}; color:white; padding:.7rem 1.1rem; border-radius:10px; display:flex;
-             align-items:center; gap:.9rem; margin-bottom:.4rem; }}
-.brand-bar .sun {{ width:34px; height:34px; border-radius:50%; flex:none;
+.brand-bar {{ background:{SASRIA_BLACK}; color:white; padding:1.4rem 1.8rem; border-radius:12px; display:flex;
+             align-items:center; gap:1.3rem; margin-bottom:.5rem; min-height:7.5rem; }}
+.brand-bar .sun {{ width:64px; height:64px; border-radius:50%; flex:none;
     background: radial-gradient(circle at 50% 100%, {SASRIA_RED} 0 30%, #F47B20 31% 55%, {SASRIA_GOLD} 56% 100%); }}
-.brand-bar h1 {{ font-size:1.25rem; margin:0; color:white; font-weight:700; letter-spacing:.01em; }}
-.brand-bar .sub {{ font-size:.82rem; color:#D8D6CE; }}
-.brand-bar .tag {{ margin-left:auto; font-size:.72rem; background:{SASRIA_GOLD}; color:{SASRIA_BLACK}; padding:.2rem .55rem;
+.brand-bar h1 {{ font-size:clamp(1.8rem, 2.6vw, 2.5rem); line-height:1.15; margin:0 0 .3rem 0; padding:0; color:white;
+                  font-weight:700; letter-spacing:.005em; }}
+.brand-bar .sub {{ font-size:clamp(1rem, 1.2vw, 1.15rem); color:#D8D6CE; }}
+.brand-bar .tag {{ margin-left:auto; font-size:.85rem; background:{SASRIA_GOLD}; color:{SASRIA_BLACK}; padding:.3rem .8rem;
                    border-radius:999px; font-weight:700; white-space:nowrap; }}
-.stripe {{ height:4px; border-radius:2px; margin:-.2rem 0 .9rem 0;
+.stripe {{ height:6px; border-radius:3px; margin:-.2rem 0 1.2rem 0;
            background: linear-gradient(90deg, {NB_GREEN} 0 40%, {SASRIA_GOLD} 40% 75%, {SASRIA_RED} 75% 100%); }}
 .kpi {{ background:white; border:1px solid #E6E3DA; border-radius:10px; padding:.65rem .8rem; height:100%; }}
 .kpi .label {{ font-size:.74rem; color:{INK_MUTED}; text-transform:uppercase; letter-spacing:.04em; }}
@@ -72,7 +73,10 @@ CSS = f"""
 .chip.gold {{ background:#FFF3D1; border-color:#F5D98A; }}
 .chip.green {{ background:#E3F1EA; border-color:#B9DCCB; }}
 .verdict {{ border-radius:12px; padding:1rem 1.2rem; background:{NB_GREEN}; color:white; }}
-.verdict h3 {{ color:white; margin:0 0 .3rem 0; }}
+/* section headings: larger and with more room above, same sentence case */
+div[data-testid="stMarkdownContainer"] h3 {{ font-size:clamp(1.6rem, 2vw, 1.95rem); font-weight:700; padding-top:1.4rem; padding-bottom:.4rem; }}
+div[data-testid="stMarkdownContainer"] h4 {{ font-size:clamp(1.3rem, 1.6vw, 1.55rem); font-weight:700; padding-top:.9rem; padding-bottom:.35rem; }}
+div[data-testid="stMarkdownContainer"] .verdict h3 {{ color:white; margin:0 0 .3rem 0; padding-top:0; }}
 .disclaimer {{ font-size:.72rem; color:{INK_MUTED}; border-top:1px solid #E6E3DA; margin-top:1.5rem; padding-top:.5rem; }}
 /* maps are locked on South Africa, so the zoom buttons would do nothing */
 [data-testid="stDeckGlJsonChartZoomButton"] {{ display:none; }}

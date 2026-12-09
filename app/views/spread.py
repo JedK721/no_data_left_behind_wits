@@ -43,8 +43,10 @@ if art.has("event_study_curves"):
     cols = st.columns(2)
     for column, where in zip(cols, ["same university", "other universities"]):
         fig = go.Figure()
-        fig.add_vrect(x0=-7, x1=-1, fillcolor="#F3F1EA", line_width=0, layer="below", annotation_text="7 days before", annotation_position="top left")
-        fig.add_vrect(x0=1, x1=7, fillcolor="#F3F1EA", line_width=0, layer="below", annotation_text="7 days after", annotation_position="top right")
+        fig.add_vrect(x0=-7, x1=-1, fillcolor="#F3F1EA", line_width=0, layer="below", annotation_text="week before",
+                      annotation_position="top right", annotation_xanchor="right")
+        fig.add_vrect(x0=1, x1=7, fillcolor="#F3F1EA", line_width=0, layer="below", annotation_text="week after",
+                      annotation_position="top left", annotation_xanchor="left")
         fig.add_hline(y=1, line_color=REFERENCE_GREY, line_dash="dot")
         for kind, colour in [("destructive", SERIES_RED), ("non-destructive", SERIES_GREEN)]:
             series = curves[f"{kind} | {where}"].copy()

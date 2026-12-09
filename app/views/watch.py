@@ -221,8 +221,8 @@ def render():
         fig.add_trace(go.Scatter(x=national.index, y=national["expected_hawkes"], name="Model's forecast (made the day before)", line=dict(color=SERIES_GREEN, width=2)))
         fig.add_trace(go.Bar(x=national.index, y=national["observed"], name="Protests that day", marker_color="rgba(229,57,46,0.28)"))
         fig.add_vline(x=today, line_color="#111", line_width=1)
-        fig.update_layout(height=210, title=dict(text="Protests per day across the country: forecast vs what happened", font=dict(size=13)),
-                          hovermode="x unified", bargap=0, margin=dict(t=55, b=5))
+        fig.update_layout(height=240, title=dict(text="Protests per day across the country: forecast vs what happened", font=dict(size=16)),
+                          hovermode="x unified", bargap=0, margin=dict(t=60, b=5))
         st.plotly_chart(fig, config={"displayModeBar": False})
 
     # ---------- feed ----------
