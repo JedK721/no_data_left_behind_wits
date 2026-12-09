@@ -1,0 +1,55 @@
+{
+  "name": "Protest Risk Watch (Sasria + notebook colours)",
+  "dataColors": [
+    "#1E7A55",
+    "#D4960C",
+    "#E5392E",
+    "#8C8C86",
+    "#0B3D2E",
+    "#FDB820",
+    "#4F9A7A",
+    "#9A6A05"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#000000",
+  "tableAccent": "#0B3D2E",
+  "good": "#1E7A55",
+  "neutral": "#D4960C",
+  "bad": "#E5392E",
+  "maximum": "#5E4003",
+  "center": "#F3C860",
+  "minimum": "#FFF6DC",
+  "textClasses": {
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 14,
+      "color": "#000000"
+    },
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 10,
+      "color": "#000000"
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 28,
+      "color": "#000000"
+    }
+  },
+  "visualStyles": {
+    "page": {
+      "*": {
+        "background": [
+          {
+            "color": {
+              "solid": {
+                "color": "#F8F3E4"
+              }
+            },
+            "transparency": 0
+          }
+        ]
+      }
+    }
+  }
+}

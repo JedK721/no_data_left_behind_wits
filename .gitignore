@@ -5,3 +5,4 @@ data/raw/
 notebook/*.ipynb
 __pycache__/
 .streamlit/secrets.toml
+powerbi/data/

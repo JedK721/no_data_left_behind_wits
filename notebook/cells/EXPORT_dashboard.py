@@ -86,6 +86,26 @@ def block_hawkes():
                     seasonal_auc=float(early_warning_table.loc["AUC: any protest that day", "Poisson (season + university only)"]))
 export_block("model1_hawkes", block_hawkes)
 
+# ---- MODEL 1G: one-week-ahead forecast per university (for the early-warning watchlist) ----
+def block_week_ahead():
+    days = HAWKES_T0 + pd.to_timedelta(test_days, unit="D")
+    full = len(week_observed)
+    frames = []
+    for position, uni in enumerate(UNIVERSITIES):
+        observed_week = np.full(len(test_days), np.nan)
+        observed_week[:full] = week_observed[:, position]
+        frames.append(pd.DataFrame({"date": days, "university_id": uni,
+                                    "expected_week": week_forecast[:, position], "expected_week_seasonal": week_seasonal[:, position],
+                                    "chance_week": 1 - np.exp(-week_forecast[:, position]), "observed_week": observed_week}))
+    save_frame(pd.concat(frames, ignore_index=True), "hawkes_week", index=False)
+    save_frame(week_ahead_table, "week_ahead_scores")
+    save_frame(week_calibration, "week_calibration")
+    save_frame(pd.DataFrame({"university_id": UNIVERSITIES, "destructive_share": destructive_share}), "university_destructive_share", index=False)
+    headline.update(week_auc=float(week_ahead_table.loc["AUC: any protest in the next 7 days", "Hawkes, size-aware (main model)"]),
+                    week_seasonal_auc=float(week_ahead_table.loc["AUC: any protest in the next 7 days", "Seasonal only (Poisson)"]),
+                    week_calibration_gap=float((week_calibration["predicted"] - week_calibration["observed"]).abs().max()))
+export_block("model1g_week_ahead", block_week_ahead)
+
 # ---- MODEL 1E-1F: does protest spread? linkage structures, event study, time reversal, verdict ----
 def block_contagion():
     save_frame(structure_table, "linkage_structures")
@@ -185,6 +205,34 @@ def block_signals():
                     signal_precision=float(signal_table.loc[SIGNAL_MODEL, "flagged that were followed by a protest (precision)"]),
                     signal_words_auc=float(signal_table.loc["Words only (TF-IDF)", "AUC"]))
 export_block("model8_signals", block_signals)
+
+# ---- Figures 11-15 (what tips a protest, and the impact on learning): the numbers behind the pictures ----
+def block_impact_tables():
+    save_frame(ct_griev, "fig11_grievance_triggers")
+    rows = []
+    for column, label in [("prior_engagement_clean", "Engagement held before the protest"), ("mediation_clean", "Mediation during the protest")]:
+        for status in ["Yes", "No"]:
+            part = pi_enriched[pi_enriched[column] == status]
+            rows.append({"action": label, "held": status, "protests": len(part),
+                         "damage_rate": float((part["property_damage_occurred"] == True).mean())})
+    save_frame(pd.DataFrame(rows), "fig12_engagement_damage", index=False)
+    save_frame(class_summary, "fig13_assets")
+    save_frame(claims_by_cat, "fig13_claims_by_asset")
+    save_frame(rec_df, "fig14_recovery", index=False)
+    save_frame(summary_by_damage, "academic_impact")
+    save_frame(recovery_by_alt.reset_index() if hasattr(recovery_by_alt, "reset_index") else recovery_by_alt, "recovery_by_online", index=False)
+    save_frame(overall_awareness.rename("percent").rename_axis("measure").reset_index().assign(
+        measure=lambda d: d["measure"].str.replace("\n", " ", regex=False)), "fig15_awareness", index=False)
+    save_frame(camp_grp, "fig15_campaign")
+    if "university_id" in pi_enriched.columns:                  # per-university impact, for the cost calculator
+        destructive = pi_enriched[pi_enriched["property_damage_occurred"] == True]
+        save_frame(destructive.groupby("university_id").agg(
+            destructive_protests=("event_id", "count"), teaching_days_lost=("teaching_days_lost", "mean"),
+            recovery_days=("recovery_duration_days", "mean"), students_affected=("students_affected", "mean"),
+            online_fallback=("alternative_learning_activated", "mean")), "university_impact")
+    status_quo = scenario_table.loc["Status quo (what happened)"]
+    headline.update(cost_per_destructive_protest_r=float(status_quo["insured loss per protest (2025 R)"] / status_quo["P(destructive)"]))
+export_block("impact_tables", block_impact_tables)
 
 # ---- Figures from every model, for the dashboard's "notebook figures" gallery ----
 def block_figures():

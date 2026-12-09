@@ -17,6 +17,8 @@ If a variable is missing, its block is marked `pending` in `manifest.json` and t
 | `price_table`, `comparison` | 5C, 5D | `risk_price`, `risk_price_engagement` | University |
 | `race_table`, `scaling_table` | 6 | `quantum_*` | Models |
 | `model_summary` | 7 | `model_summary` | Models |
+| `week_forecast`, `week_seasonal`, `week_observed`, `week_ahead_table`, `week_calibration`, `destructive_share` | 1G | `hawkes_week`, `week_ahead_scores`, `week_calibration`, `university_destructive_share` | Early warning watchlist |
+| `ct_griev`, `pi_enriched`, `class_summary`, `claims_by_cat`, `rec_df`, `summary_by_damage`, `recovery_by_alt`, `overall_awareness`, `camp_grp` (Figures 11–15 cells) | evidence | `fig11_*` … `fig15_*`, `academic_impact`, `recovery_by_online`, `university_impact` | Why protests turn destructive, Damage and recovery, Playbook, Costs |
 | `grievance_signals`, `signal_table`, `word_weights`, `SIGNAL_MODEL`, `TEXT_HELPS`, `WARNING_DAYS` | 8 | `grievance_signals`, `grievance_signal_*` | Watch feed |
 | `MODEL_FIGS` / `FIGS` (*.png) | all | `figures/` | Models gallery |
 

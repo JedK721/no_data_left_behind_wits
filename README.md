@@ -2,28 +2,38 @@
 
 A Streamlit dashboard built entirely on the team notebook's models. **Every number comes from the notebook's exported outputs**: the dashboard never retrains a model or types in a figure.
 
-## Pages (in menu order; What if? is last on purpose)
-| Page | What it shows | Models |
-|---|---|---|
-| **Protest Watch** | Day-by-day replay of the unseen test period (from 5 Nov 2023). Clickable South Africa map (click a province to zoom in, a university to select it; the Province and University dropdowns follow), red dots for protests, early-warning message feed with "came true" / "false alarm" marks and alerts | 1D, 2A, 8 |
-| **Models** | Scoreboard (each model vs a simple baseline on unseen data), every model chart from the notebook in its own panel with a one-line takeaway, analyst tables | all |
-| **Data story** | The notebook's exploration figures, one per panel, marked real or simulated data | — |
-| **Data & Power BI** | Sources (real vs synthetic), CSV pack for Power BI, optional embedded report | — |
-| **Does protest spread?** | The contagion test and its answer (not found), linkage tests, national hot periods, who swings with national waves | 1B–1F |
-| **Universities** | One profile per university, shareable as `?uni=WITS` | 1C, 1D, 2A, 3, 5C, 5D, 8 |
-| **What if?** | Sliders that re-run the fitted models: escalation risk, stakeholder actions, yearly insured loss | 2B, 4, 5 |
+## What problem it solves
+The team's submission: Sasria, universities and SRCs lack an evidence-based way to spot high-risk protests **before**
+damage happens. The dashboard is that early-warning system: a watchlist of campuses for tomorrow and the next 7 days,
+ranked by the insured loss at stake, with the reason and an engagement-first action for each, and the evidence behind
+every action. Alerts are a reason to talk sooner, never for pre-emptive security (Constitution s.17).
+
+## Pages (menu order; What if? is last on purpose)
+| Page | Submission module | What it shows | Models |
+|---|---|---|---|
+| **Early warning** | the system | Watchlist (tomorrow / next 7 days), clickable map, warning-message feed, replay of the unseen period as proof | 1D, 1G, 2A, 4, 8 |
+| **Models** | — | Scoreboard vs simple baselines, every model chart with a one-line takeaway, analyst tables | all |
+| **Data story** | — | The notebook's exploration figures (Figures 1–15), real vs simulated marked | — |
+| **Data & Power BI** | — | Sources, CSV pack for Power BI, optional embedded report | — |
+| Findings → **Does protest spread?** | research question | Tested, not found: hot periods instead | 1B–1F |
+| Findings → **Why protests turn destructive** | 1 | Drivers of damage, dialogue, grievance type | 2A, 2B, Fig 11–12 |
+| Findings → **Damage and recovery** | 2 and 3 | Asset priority, recovery time, real cases | Fig 13–14, 5 |
+| Findings → **Universities** | — | One profile per university (`?uni=WITS`) | 1C, 1D, 2A, 3, 5C, 5D, 8 |
+| Act → **Stakeholder playbook** | 4 | Who does what at each stage, each tied to a number | all |
+| Act → **What a protest costs** | 5 | Cost calculator and the awareness gap | 4, Fig 14–15 |
+| Act → **What if?** | sliders | Re-run the fitted models | 2B, 4, 5 |
 
 The Protest Watch map is adapted from the team's majorities-at-risk dashboard (municipal base, dashed province borders);
 the drop shadow is borrowed from a Displayr map. Boundary sources: `data/geo/SOURCES.md`.
 
 ## Updating after the notebook changes
-1. In the notebook, make sure the last two cells are `notebook/cells/MODEL_8_grievance_signals.py` and `notebook/cells/EXPORT_dashboard.py` (paste them in once).
+1. In the notebook, make sure the last three cells are `notebook/cells/MODEL_8_grievance_signals.py`, `notebook/cells/MODEL_1G_week_ahead.py` and `notebook/cells/EXPORT_dashboard.py` (paste them in once).
 2. Runtime → Run all. The EXPORT cell prints which blocks exported and which are pending, and zips `/content/artifacts.zip`.
 3. Unzip into this folder as `artifacts/` (replace the old one). Restart the dashboard.
 
 Or run it all locally (same code, local data copy; your notebook file is not modified):
 ```bash
-.venv/bin/python tools/run_notebook.py "notebook/<notebook>.ipynb" --append notebook/cells/MODEL_8_grievance_signals.py notebook/cells/EXPORT_dashboard.py
+.venv/bin/python tools/run_notebook.py "notebook/<notebook>.ipynb" --append notebook/cells/MODEL_8_grievance_signals.py notebook/cells/MODEL_1G_week_ahead.py notebook/cells/EXPORT_dashboard.py
 ```
 Only the variable names in `CONTRACT.md` need to stay stable.
 

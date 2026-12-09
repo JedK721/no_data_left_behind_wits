@@ -1,0 +1,23 @@
+// Paste each measure into Power BI: Home > New measure (one at a time). Table names match the CSV files.
+// Use a single-date slicer on the Calendar table for the watchlist measures: they describe one day's forecast.
+
+Expected protests tomorrow = SUM ( daily_forecast[expected_tomorrow] )
+Normal for the season = SUM ( daily_forecast[normal_tomorrow] )
+Protest pressure = DIVIDE ( [Expected protests tomorrow], [Normal for the season] )
+Protests that day = SUM ( daily_forecast[observed] )
+Destructive protests that day = SUM ( daily_forecast[observed_destructive] )
+
+Expected protests next 7 days = SUM ( weekly_forecast[expected_week] )
+Chance of a protest next 7 days = 1 - EXP ( - [Expected protests next 7 days] )
+Cost per destructive protest (R) = LOOKUPVALUE ( key_numbers[value], key_numbers[name], "cost_per_destructive_protest_r" )
+Insured loss at stake next 7 days (R) =
+    SUMX ( weekly_forecast, weekly_forecast[expected_week] * RELATED ( universities[destructive_share] ) )
+        * [Cost per destructive protest (R)]
+
+Warnings = CALCULATE ( COUNTROWS ( warnings ), warnings[flagged] = TRUE () )
+Warnings that came true = DIVIDE (
+    CALCULATE ( COUNTROWS ( warnings ), warnings[flagged] = TRUE (), warnings[protest_within_window] = 1 ),
+    [Warnings] )
+
+Risk price (R m) = SUM ( risk_price[risk price (R m)] )
+Saving if engaging (R m) = SUM ( risk_price[saving (R m)] )

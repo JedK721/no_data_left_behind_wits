@@ -1,11 +1,12 @@
 {
  "contract_version": 1,
- "exported_at": "2026-12-09T13:31:21",
+ "exported_at": "2026-12-09T18:38:30",
  "disclaimer": "SYNTHETIC EDUCATIONAL SIMULATION. University and location names are real reference labels; all linked operational measures, grievances, events, damage, claims and survey responses are invented and do not describe these institutions. No affiliation or endorsement is implied.",
  "blocks": {
   "reference": "ok",
   "protests": "ok",
   "model1_hawkes": "ok",
+  "model1g_week_ahead": "ok",
   "model1_contagion": "ok",
   "model2_escalation": "ok",
   "model3_universities": "ok",
@@ -13,8 +14,9 @@
   "model5_actuarial": "ok",
   "model5_pricing": "ok",
   "model6_quantum": "ok",
-  "model7_summary": "pending: NameError: name 'model_summary' is not defined",
+  "model7_summary": "ok",
   "model8_signals": "ok",
+  "impact_tables": "ok",
   "figures": "ok"
  },
  "headline": {
@@ -26,6 +28,9 @@
   "hot_period_half_life": 4.852030263919617,
   "early_warning_auc": 0.7549334352524133,
   "seasonal_auc": 0.7422315159382725,
+  "week_auc": 0.8049440903629905,
+  "week_seasonal_auc": 0.7948179295338847,
+  "week_calibration_gap": 0.05499810269586991,
   "contagion_found": false,
   "after_before_destructive_same": 1.0199949165466407,
   "forward_gain": 501.5662695566789,
@@ -34,7 +39,7 @@
   "lightgbm_auc": 0.6096934428187549,
   "engagement_effect_pp": -8.179927288955835,
   "frequency_share": 0.991491620416425,
-  "mediation_saving_rm": 508.16930062448193,
+  "mediation_saving_rm": 727.1340157170689,
   "expected_loss_rm": 2459.776363905147,
   "var995_rm": 4464.954923944975,
   "signal_model": "Recorded details only",
@@ -42,7 +47,8 @@
   "signal_window_days": 30,
   "signal_auc": 0.6127845996283755,
   "signal_precision": 0.292125317527519,
-  "signal_words_auc": 0.5061975961203651
+  "signal_words_auc": 0.5061975961203651,
+  "cost_per_destructive_protest_r": 6238499.008449546
  },
  "versions": {
   "python": "3.12.16",

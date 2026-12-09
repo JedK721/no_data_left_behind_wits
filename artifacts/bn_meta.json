@@ -46,9 +46,9 @@
  ],
  "cost_per_damage_level": {
   "None": 0.0,
-  "Minor": 84089.18822901504,
-  "Moderate": 1905144.6618635724,
-  "Severe": 28437566.16339768
+  "Minor": 119196.35217305622,
+  "Moderate": 2741861.2744439743,
+  "Severe": 40141691.83907221
  },
  "protests_per_year": 1670.248765319188,
  "combined_support": 166

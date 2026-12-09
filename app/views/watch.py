@@ -153,6 +153,94 @@ def message_state(row, today: pd.Timestamp) -> tuple[str, str]:
     return "gold", f"Watching: {left} of {window_days} days left"
 
 
+# ---------- watchlist (the early-warning answer: who needs attention, why, what is at stake, what to do) ----------
+weekly = art.table("hawkes_week") if art.has("hawkes_week") else pd.DataFrame()
+destructive_share = (art.table("university_destructive_share").set_index("university_id")["destructive_share"]
+                     if art.has("university_destructive_share") else pd.Series(dtype=float))
+cost_per_destructive = art.headline("cost_per_destructive_protest_r")
+TOMORROW, NEXT_WEEK = "Tomorrow", "Next 7 days"
+
+
+@st.cache_data(show_spinner=False)
+def level_edges(horizon: str) -> tuple[float, float]:
+    """Fixed scale for the whole replay: 'High' = top 10% of university-days by expected damaging protests, 'Watch' = next 20%."""
+    if horizon == NEXT_WEEK and len(weekly):
+        expected = weekly.set_index("university_id")["expected_week"]
+    else:
+        expected = daily.set_index("university_id")["expected_hawkes"]
+    damaging = expected * destructive_share.reindex(expected.index).fillna(destructive_share.mean() if len(destructive_share) else 0.2).to_numpy()
+    return float(damaging.quantile(0.70)), float(damaging.quantile(0.90))
+
+
+def watchlist_rows(today: pd.Timestamp, horizon: str) -> pd.DataFrame:
+    if horizon == NEXT_WEEK and len(weekly):
+        frame = weekly[weekly["date"] == today].set_index("university_id")
+        expected, normal = frame["expected_week"], frame["expected_week_seasonal"]
+    else:
+        frame = daily[daily["date"] == today].set_index("university_id")
+        expected, normal = frame["expected_hawkes"], frame["expected_seasonal"]
+    share = destructive_share.reindex(expected.index).fillna(destructive_share.mean() if len(destructive_share) else 0.2)
+    damaging = expected * share
+    watch, high = level_edges(horizon)
+    open_warnings = pd.Series(0, index=expected.index)
+    if len(signals):
+        recent = signals[signals["flagged"] & (signals["date_reported"] <= today)
+                         & (signals["date_reported"] > today - pd.Timedelta(days=window_days))]
+        still_open = recent[~((recent["protest_within_window"] == 1) & (recent["protest_start"] <= today))]
+        open_warnings = still_open.groupby("university_id").size().reindex(expected.index, fill_value=0)
+    rows = pd.DataFrame({"university": list(expected.index), "name": [unis.loc[u, "name"] for u in expected.index],
+                         "level": np.where(damaging >= high, "High", np.where(damaging >= watch, "Watch", "Normal")),
+                         "chance": 100 * (1 - np.exp(-expected)), "vs normal": expected / normal, "warnings": open_warnings.to_numpy(),
+                         "at stake": damaging * (cost_per_destructive or np.nan) / 1e6}, index=expected.index)
+    pressure_high = rows["vs normal"] >= 1.2
+    rows["action"] = np.where(rows["warnings"] > 0,
+                              [f"Engage {n} open grievance{'s' if n != 1 else ''} now" for n in rows["warnings"]],
+                              np.where((rows["level"] == "High") | pressure_high, "Talk with students and SRC", "Keep monitoring"))
+    return rows.sort_values("at stake" if cost_per_destructive else "chance", ascending=False)
+
+
+def show_watchlist(today: pd.Timestamp):
+    with st.container(border=True, key="panel_watchlist"):
+        heading, choice = st.columns([3, 1.2], vertical_alignment="center")
+        with heading:
+            panel_heading(":material/notifications_active:", f"Watchlist: who needs attention ({scope_name})",
+                          "Ranked by the insured loss at stake. Each row says why, and what to do first. Engagement, not security.")
+        horizon = choice.segmented_control("Looking ahead", [TOMORROW, NEXT_WEEK], default=NEXT_WEEK if len(weekly) else TOMORROW,
+                                           key="horizon", label_visibility="collapsed") or TOMORROW
+        if horizon == NEXT_WEEK and not len(weekly):
+            art.pending("7-day watchlist", "hawkes_week (MODEL 1G)")
+            horizon = TOMORROW
+        rows = watchlist_rows(today, horizon).loc[lambda r: r.index.isin(scope_ids)]
+        shown = rows if len(scope_ids) <= 7 else rows.head(8)
+        window = "tomorrow" if horizon == TOMORROW else "in the next 7 days"
+        st.dataframe(shown, hide_index=True, width="stretch", column_order=["level", "university", "name", "chance", "vs normal", "warnings", "at stake", "action"],
+                     column_config={
+                         "level": st.column_config.TextColumn("Level", help="High: among the riskiest 10% of the whole replay. Watch: the next 20%."),
+                         "university": st.column_config.TextColumn("Code", width="small"),
+                         "name": st.column_config.TextColumn("University", width="medium"),
+                         "chance": st.column_config.ProgressColumn(f"Chance of a protest {window}", format="%.0f%%", min_value=0, max_value=100,
+                                                                   help="1 − e^(−expected protests). MODEL 1D (tomorrow) or 1G (7 days)."),
+                         "vs normal": st.column_config.NumberColumn("vs normal for the season", format="%.2f×"),
+                         "warnings": st.column_config.NumberColumn("Open warnings", help=f"Flagged grievances from the last {window_days} days with no protest yet (MODEL 8)."),
+                         "at stake": st.column_config.NumberColumn("Insured loss at stake", format="R%.1fm",
+                                                                   help="Expected protests × the university's share that turn destructive × average insured loss "
+                                                                        "of a destructive protest (MODEL 4, 2025 rand)."),
+                         "action": st.column_config.TextColumn("First action", width="medium"),
+                     })
+        quality = []
+        if art.headline("early_warning_auc"):
+            quality.append(f"tomorrow: right {round(100 * art.headline('early_warning_auc'))} times in 100 "
+                           f"(season alone {round(100 * art.headline('seasonal_auc'))})")
+        if art.headline("week_auc"):
+            quality.append(f"next 7 days: right {round(100 * art.headline('week_auc'))} in 100 "
+                           f"(season alone {round(100 * art.headline('week_seasonal_auc'))})")
+        note = ("How good is this list, on days the models never saw? " + "; ".join(quality) + ". ") if quality else ""
+        if len(rows) > len(shown):
+            note += f"{len(rows) - len(shown)} more universities not shown (pick a province to see them all). "
+        st.caption(note + "Actions follow the Stakeholder playbook. An alert is a reason to talk sooner, never for pre-emptive "
+                          "security (Constitution s.17).")
+
+
 def render():
     if st.session_state.playing:
         nxt = st.session_state.day + dt.timedelta(days=7 if step == "1 week" else 1)
@@ -194,6 +282,7 @@ def render():
         k.append(kpi_card("Warnings that came true", "—", "waiting for the notebook (MODEL 8)"))
 
     kpi_row(k)
+    show_watchlist(today)
 
     left, right = st.columns([1.75, 1], gap="medium")
     # ---------- map (adapted from the majorities-at-risk dashboard) ----------

@@ -27,6 +27,11 @@ MODEL_FIGURES = [
            "The forecast follows protest hot periods a little more closely than a forecast that knows only the season "
            "(right {early_warning_auc_100} times in 100, against {seasonal_auc_100}).",
            "Where the green forecast rises ahead of a cluster of protests.", "Simulated data", "MODEL 1D"),
+    Figure("model1g_week_ahead", "When do protests come?", "A week ahead",
+           "Looking 7 days ahead, the forecast is right {week_auc_100} times in 100 (a forecast that knows only the season: "
+           "{week_seasonal_auc_100}), and it follows surges the season-only forecast misses. Its 'chance of a protest' is within "
+           "{week_calibration_gap:.0%} of how often protests really happened.",
+           "Left: dots near the dotted line mean the stated chance can be taken at face value.", "Simulated data", "MODEL 1G"),
     Figure("model1e_spread_structures", "Does protest spread?", "Hot periods are national",
            "University size matters. Distance, province and prestige do not: nearby campuses are no more linked than distant ones.",
            "Only the size-aware bar stands clearly above the rest.", "Simulated data", "MODEL 1E"),
@@ -101,19 +106,34 @@ STORY_FIGURES = [
            "Real data", "fig06"),
     Figure("fig06b_permutation", "2 · Protest in South Africa", "Is that timing more than chance?",
            "The observed count compared with the counts you get when start dates are shuffled at random.", "", "Real data", "fig06b"),
-    Figure("fig02c_grievance_funnel", "3 · From complaint to claim", "From complaint to claim",
+    Figure("fig11_grievance_vs_destructive", "3 · What tips a protest", "What the protest is about",
+           "Every grievance type turns destructive about one time in five (19% to 21%). Funding is the most common grievance.",
+           "", "Simulated data", "Figure 11"),
+    Figure("fig12_engagement_vs_destructive", "3 · What tips a protest", "Does early dialogue prevent damage?",
+           "Damage followed 26% of protests without engagement beforehand and 18% with it. Mediation during a protest: 21% down to 13%.",
+           "", "Simulated data", "Figure 12"),
+    Figure("fig13_damaged_assets_by_class", "4 · The impact on learning", "What gets damaged",
+           "Buildings, residences, vehicles, utilities and equipment are damaged about equally often. Buildings and equipment, "
+           "which teaching depends on, are 40% of it.", "", "Simulated data", "Figure 13"),
+    Figure("fig14_recovery_days", "4 · The impact on learning", "How long recovery takes",
+           "Severe damage takes about 34 days to recover from, twice as long as minor or moderate damage. About half of the "
+           "damaged campuses move teaching online.", "", "Simulated data", "Figure 14"),
+    Figure("fig15_student_trust_awareness", "4 · The impact on learning", "The student awareness gap",
+           "51% of students have never heard of Sasria and 73% don't know it pays for campus repairs. Students who attended an "
+           "awareness campaign were 18 points more likely to know Sasria.", "", "Simulated data", "Figure 15"),
+    Figure("fig02c_grievance_funnel", "5 · From complaint to claim", "From complaint to claim",
            "Of 150,000 grievances, 25,000 (17%) became a protest, 5,000 caused damage and 4,000 led to an insurance claim. "
            "The more often a grievance was reported before, the likelier a protest: about 12% with no earlier reports, "
            "about half with 8 or more.", "", "Simulated data", "fig02c"),
-    Figure("fig08b_who_pays", "3 · From complaint to claim", "Who pays for protest damage?",
+    Figure("fig08b_who_pays", "5 · From complaint to claim", "Who pays for protest damage?",
            "Of R42.7 billion of damage on campuses, Sasria's obligation is R25.8 billion (60%). The other R16.9 billion (40%) "
            "is carried by the universities themselves.", "", "Simulated data", "fig08b"),
-    Figure("fig09b_damage_concentration", "3 · From complaint to claim", "A handful of severe protests drive most of the cost",
+    Figure("fig09b_damage_concentration", "5 · From complaint to claim", "A handful of severe protests drive most of the cost",
            "The cost is concentrated: a small share of protests accounts for most of the damage.", "", "Simulated data", "fig09b"),
-    Figure("fig10_claims_lodged_vs_paid", "3 · From complaint to claim", "Claims lodged versus paid",
+    Figure("fig10_claims_lodged_vs_paid", "5 · From complaint to claim", "Claims lodged versus paid",
            "For four universities (UKZN, UL, TUT, UWC): the value claimed from Sasria and how much had been paid at the time of the report.",
            "", "Real data (reported claims)", "fig10"),
-    Figure("fig10c_double_exposure", "3 · From complaint to claim", "Least insured and least paid out",
+    Figure("fig10c_double_exposure", "5 · From complaint to claim", "Least insured and least paid out",
            "The universities with the least insurance also recover the least from their claims.",
            "Red bubbles: above the median on both. Bubble size: total loss claimed.", "Simulated data", "fig10c"),
 ]
@@ -122,7 +142,7 @@ STORY_FIGURES = [
 def numbers() -> dict:
     """Headline numbers for the takeaways, with 'out of 100' versions of the AUCs."""
     h = dict(art.manifest().get("headline", {}))
-    for key in ("early_warning_auc", "seasonal_auc", "signal_auc", "signal_words_auc"):
+    for key in ("early_warning_auc", "seasonal_auc", "signal_auc", "signal_words_auc", "week_auc", "week_seasonal_auc"):
         if key in h:
             h[f"{key}_100"] = round(100 * h[key])
     if "engagement_effect_pp" in h:

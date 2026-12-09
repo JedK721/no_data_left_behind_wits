@@ -90,6 +90,8 @@ div[class*="st-key-panel"] {{ background:{WHITE}; border-color:{PANEL_BORDER} !i
 .look-for {{ font-size:.92rem; color:{INK}; margin:.35rem 0 .6rem 0; }}
 .fig-source {{ font-size:.8rem; color:{INK}; margin-top:.4rem; }}
 div[class*="st-key-panel_fig_"] {{ margin-bottom:.6rem; }}
+.model-line {{ font-size:.95rem; color:{INK}; margin:.35rem 0; line-height:1.45; }}
+.model-line .chip {{ font-weight:700; min-width:4.6rem; text-align:center; }}
 .chips {{ display:flex; flex-wrap:wrap; gap:.3rem; margin:.3rem 0; }}
 .chips .chip {{ margin-right:0; }}
 .card {{ box-sizing:border-box; background:{WHITE}; border:1px solid {PANEL_BORDER}; border-radius:10px; padding:.7rem .85rem; margin-bottom:1rem; }}

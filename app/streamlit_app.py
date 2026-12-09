@@ -12,13 +12,22 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 st.set_page_config(page_title="Protest Risk Watch · DIRISA 2026", page_icon="🌅", layout="wide", initial_sidebar_state="collapsed")
 
 views = pathlib.Path(__file__).resolve().parent / "views"
-pages = [                                   # What if? is last on purpose; Models, Data story and Data come straight after the map
-    st.Page(views / "watch.py", title="Protest Watch", icon=":material/map:", default=True),
-    st.Page(views / "models.py", title="Models", icon=":material/insights:", url_path="models"),
-    st.Page(views / "story.py", title="Data story", icon=":material/auto_stories:", url_path="data-story"),
-    st.Page(views / "data.py", title="Data & Power BI", icon=":material/database:", url_path="data"),
-    st.Page(views / "spread.py", title="Does protest spread?", icon=":material/hub:", url_path="spread"),
-    st.Page(views / "universities.py", title="Universities", icon=":material/school:", url_path="university"),
-    st.Page(views / "whatif.py", title="What if?", icon=":material/tune:", url_path="what-if"),
-]
+# Built around the problem in the team's submission: spot high-risk protests before damage, and act on it.
+# Direct links first (the early-warning system, then the models and the data, which the team rates as very important),
+# then two menus.
+# What if? is deliberately the last page.
+page = lambda file, title, icon, path=None, **kw: st.Page(views / file, title=title, icon=icon, url_path=path, **kw)
+pages = {
+    "": [page("watch.py", "Early warning", ":material/notifications_active:", default=True),
+         page("models.py", "Models", ":material/insights:", "models"),
+         page("story.py", "Data story", ":material/auto_stories:", "data-story"),
+         page("data.py", "Data & Power BI", ":material/database:", "data")],
+    "Findings": [page("spread.py", "Does protest spread?", ":material/hub:", "spread"),
+                 page("escalation.py", "Why protests turn destructive", ":material/local_fire_department:", "escalation"),
+                 page("damage.py", "Damage and recovery", ":material/construction:", "damage"),
+                 page("universities.py", "Universities", ":material/school:", "university")],
+    "Act": [page("playbook.py", "Stakeholder playbook", ":material/handshake:", "playbook"),
+            page("costs.py", "What a protest costs", ":material/payments:", "costs"),
+            page("whatif.py", "What if?", ":material/tune:", "what-if")],
+}
 st.navigation(pages, position="top").run()
