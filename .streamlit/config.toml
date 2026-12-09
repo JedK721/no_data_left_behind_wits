@@ -1,10 +1,11 @@
 [theme]
 base = "light"
 primaryColor = "#0B3D2E"
-backgroundColor = "#FCFCFB"
-secondaryBackgroundColor = "#F3F1EA"
-textColor = "#111111"
+backgroundColor = "#F8F3E4"
+secondaryBackgroundColor = "#F6F0DE"
+textColor = "#000000"
 font = "sans serif"
+borderColor = "#E4DCC3"
 
 [server]
 runOnSave = false

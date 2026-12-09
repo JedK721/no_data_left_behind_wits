@@ -63,7 +63,7 @@ with tab_escalation:
                 fig = go.Figure(go.Scatter(x=value, y=drivers["driver"], mode="markers", marker=dict(color=colours, size=10),
                                            error_x=dict(type="data", symmetric=False, array=drivers["95% high"] - value,
                                                         arrayminus=value - drivers["95% low"], color="#B9B6AC")))
-                fig.add_vline(x=0, line_color="#111", line_width=1)
+                fig.add_vline(x=0, line_color="#000000", line_width=1)
                 fig.update_layout(height=330, title="Reference: each change on its own (MODEL 2B, 95% bootstrap interval)",
                                   xaxis_title="change in chance of a destructive protest (percentage points)", margin=dict(l=10))
                 st.plotly_chart(fig, config={"displayModeBar": False})

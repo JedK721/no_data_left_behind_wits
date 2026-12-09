@@ -1,10 +1,9 @@
 """Models: scoreboard (each model vs its simple baseline), plain-language summary, and every notebook figure."""
-import pathlib
-
 import pandas as pd
 import streamlit as st
 
 from lib import artifacts as art
+from lib import figures
 from lib.theme import footer, page_header
 
 page_header("The models behind every number", "What each model asked, how well it did on unseen data, and what it means")
@@ -30,6 +29,24 @@ board = pd.DataFrame([
 ], columns=["model", "method", "question", "result on unseen data", "compared with", "verdict"])
 st.dataframe(board, hide_index=True)
 
+shown = figures.available(figures.MODEL_FIGURES)
+if shown:
+    st.markdown("### The models' own charts")
+    st.markdown("Each chart comes straight from the notebook, with what it means in one sentence. "
+                "The exploration charts are on the **Data story** page.")
+    group = None
+    for figure in shown:
+        if figure.group != group:
+            group = figure.group
+            st.markdown(f"#### {group}")
+        figures.show(figure)
+extra = figures.unlisted()
+if extra:
+    with st.expander(f"Other figures from the notebook ({len(extra)})"):
+        for path in extra:
+            st.image(str(path), caption=path.stem.replace("_", " "), width="stretch")
+
+st.markdown("### For analysts")
 status = info.get("blocks", {})
 if status:
     with st.expander("Export status (from the notebook's EXPORT cell)"):
@@ -51,14 +68,4 @@ if available:
     label = st.selectbox("Table", list(available))
     st.dataframe(art.table(available[label]).rename(columns={"index": ""}).round(3), hide_index=True)
 
-figures = sorted((art.ARTIFACTS / "figures").glob("*.png")) if (art.ARTIFACTS / "figures").exists() else []
-if figures:
-    st.markdown("#### Figures from the notebook")
-    model_figs = [f for f in figures if f.name.startswith("model")]
-    other_figs = [f for f in figures if not f.name.startswith("model")]
-    pick = st.segmented_control("Show", ["Model figures", "Exploration figures"], default="Model figures")
-    chosen = model_figs if pick == "Model figures" else other_figs
-    cols = st.columns(2)
-    for i, path in enumerate(chosen):
-        cols[i % 2].image(str(path), caption=pathlib.Path(path).stem.replace("_", " "), width="stretch")
 footer(info["disclaimer"])
