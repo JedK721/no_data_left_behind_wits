@@ -1,0 +1,55 @@
+{
+ "node_states": {
+  "Season": [
+   "Registration (Jan-Apr)",
+   "Rest of year"
+  ],
+  "Funding delay": [
+   "Short",
+   "Medium",
+   "Long"
+  ],
+  "Repeat grievance": [
+   "New",
+   "1-2 reports",
+   "3+ reports"
+  ],
+  "SRC involved": [
+   "No",
+   "Yes"
+  ],
+  "Action before protest": [
+   "No engagement",
+   "Engagement only",
+   "Other intervention",
+   "Mediation"
+  ],
+  "Damage": [
+   "None",
+   "Minor",
+   "Moderate",
+   "Severe"
+  ]
+ },
+ "damage_parents": [
+  "Season",
+  "Funding delay",
+  "Repeat grievance",
+  "SRC involved",
+  "Action before protest"
+ ],
+ "action_parents": [
+  "Season",
+  "Funding delay",
+  "Repeat grievance",
+  "SRC involved"
+ ],
+ "cost_per_damage_level": {
+  "None": 0.0,
+  "Minor": 84089.18822901504,
+  "Moderate": 1905144.6618635724,
+  "Severe": 28437566.16339768
+ },
+ "protests_per_year": 1670.248765319188,
+ "combined_support": 166
+}

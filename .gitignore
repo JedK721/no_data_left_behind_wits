@@ -1,0 +1,7 @@
+# local only: this repository has no remote and is never pushed
+.venv/
+build/
+data/raw/
+notebook/*.ipynb
+__pycache__/
+.streamlit/secrets.toml

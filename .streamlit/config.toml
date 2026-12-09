@@ -1,0 +1,16 @@
+[theme]
+base = "light"
+primaryColor = "#0B3D2E"
+backgroundColor = "#FCFCFB"
+secondaryBackgroundColor = "#F3F1EA"
+textColor = "#111111"
+font = "sans serif"
+
+[server]
+runOnSave = false
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"    # hides Streamlit's "Deploy" button and developer menu: nothing is published from here

@@ -1,0 +1,16 @@
+{
+ "recent_level": 307.0,
+ "dispersion_k": 20.129350115680786,
+ "tail_quantile": 0.9,
+ "tail_threshold": 23412132.688079834,
+ "gpd_shape": -0.04519734402035194,
+ "gpd_scale": 31965925.82167589,
+ "credibility_k": 42.00488003910943,
+ "credibility_z": 0.10637193405960943,
+ "tail_factor": 1.1492741668777215,
+ "real_large_log_mean": 18.6905451087295,
+ "synthetic_log_mean": 17.382581827779966,
+ "n_real_large": 5,
+ "simulated_years": 20000,
+ "mediation_multiplier": 0.6943337668322144
+}

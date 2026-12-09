@@ -1,0 +1,60 @@
+{
+ "categorical": [
+  "primary_grievance",
+  "event_type",
+  "grievance_category",
+  "grievance_collective",
+  "acknowledged_before_protest",
+  "engaged_before_protest",
+  "prior_engagement_held",
+  "grievance_reporting_system",
+  "mediation_services_available",
+  "campus_setting",
+  "province",
+  "university_type",
+  "university_id",
+  "month"
+ ],
+ "numeric": [
+  "grievance_previous_reports",
+  "days_grievance_to_protest",
+  "days_to_acknowledgement",
+  "funding_delays_count",
+  "average_funding_delay_days",
+  "financially_excluded_students",
+  "accommodation_capacity",
+  "accommodation_demand",
+  "accommodation_pressure",
+  "log_students_affected"
+ ],
+ "columns": [
+  "primary_grievance",
+  "event_type",
+  "grievance_category",
+  "grievance_collective",
+  "acknowledged_before_protest",
+  "engaged_before_protest",
+  "prior_engagement_held",
+  "grievance_reporting_system",
+  "mediation_services_available",
+  "campus_setting",
+  "province",
+  "university_type",
+  "university_id",
+  "month",
+  "grievance_previous_reports",
+  "days_grievance_to_protest",
+  "days_to_acknowledgement",
+  "funding_delays_count",
+  "average_funding_delay_days",
+  "financially_excluded_students",
+  "accommodation_capacity",
+  "accommodation_demand",
+  "accommodation_pressure",
+  "log_students_affected"
+ ],
+ "engagement_columns": [
+  "engaged_before_protest",
+  "prior_engagement_held"
+ ]
+}
