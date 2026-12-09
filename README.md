@@ -62,3 +62,4 @@ Chart series use the nearest colour-blind-safe steps: green `#1E7A55`, gold `#D4
 - Grievance text predicts nothing on its own (MODEL 8: AUC ≈ 0.51); the feed ranks by recorded details (mostly repeat reports) and shows text for context.
 - What-if results are associations in synthetic data; slider ranges stay inside the training data.
 - Map boundaries (drawn only, no council-level data): Municipal Demarcation Board via HDX and geoBoundaries, see `data/geo/SOURCES.md`.
+# no_data_left_behind_wits
