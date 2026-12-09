@@ -59,7 +59,7 @@ except Exception:
     embed_url = os.environ.get("POWERBI_EMBED_URL", "")
 if embed_url:
     components.iframe(embed_url, height=680)
-    st.caption("Published from Power BI with Publish to web. The data is synthetic (Sasria SDC 2026).")
+    st.caption("Published from Power BI with Publish to web.")
 else:
     st.markdown('<div class="pending"><b>Waiting for the published report.</b><br>Build it with the starter pack, publish it with '
                 '<i>Publish to web</i> (steps above, Part B), and put the link in <code>.streamlit/secrets.toml</code> as '
