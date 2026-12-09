@@ -188,7 +188,8 @@ export_block("model8_signals", block_signals)
 
 # ---- Figures from every model, for the dashboard's "notebook figures" gallery ----
 def block_figures():
-    for folder in {MODEL_FIGS, globals().get("FIGS", MODEL_FIGS)}:
+    folders = {MODEL_FIGS, globals().get("FIGS", MODEL_FIGS), globals().get("OUT_DIR", MODEL_FIGS)}   # OUT_DIR: figures 11-15
+    for folder in folders:
         for path in glob.glob(f"{folder}/*.png"):
             shutil.copy(path, f"{ARTIFACTS}/figures/")
 export_block("figures", block_figures)
